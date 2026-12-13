@@ -6,11 +6,12 @@ Ce document suit l'évolution du projet : ce qui a été fait, les décisions pr
 
 ## État actuel
 
-Phase : **personnages de base** (cahier § 10, jalon 3). L'homme et la femme sont construits et validés (morphologie, visage nordique, teint uniforme), et marchent. Le rendu des autres animations est suspendu (demande du porteur de projet). Prochaine étape : l'équipement, pas à pas. L'affichage dans MapIso est reporté.
+Phase : **personnages de base** (cahier § 10, jalon 3). L'homme et la femme sont construits et validés (morphologie, visage nordique, teint uniforme), et marchent. Le rendu des autres animations est suspendu (demande du porteur de projet). Le système d'équipement est défini (cahier § 8). Prochaine étape : un essai avec une première pièce. L'affichage dans MapIso est reporté.
 
 ## Journal d'évolution
 
 ### 2026-12-13
+- **Système d'équipement décidé** (cahier v0.8, § 8). Cinq familles : juste-au-corps, vêtement, pardessus, chevelure, couvre-chef. Pièces uniques, rendues seules et empilées par MapIso ; deux enveloppes de volume (corps et maximum) plus une pour les cheveux ; deux images (derrière et devant) pour le pardessus et les cheveux longs ; neuf couches au plus. Rien n'est encore codé ni rendu : prochaine étape, un essai avec une pièce.
 - **Personnages validés par le porteur de projet** (morphologie, visages nordiques, teint). Marche rendue de nouveau pour l'homme et la femme (8 directions, corps et ombre, aucun débordement) ; personnages, planches et portraits copiés dans `C:\\Projets\\BlenderAnimation`. Prochaine étape : l'équipement, pas à pas (cahier § 8), en commençant sans doute par les cheveux.
 - **Teint uniformisé et visage nordique de l'homme** (demande du porteur de projet : couleur des corps mauvaise, genoux trop rouges). Nouveaux réglages `skinTone` et `skinEvenness` : les plages de couleur de la texture (genoux rouges, visage pâle, ombre du crâne) sont ramenées vers une même teinte pour l'homme et la femme, le grain de la peau est gardé, les lèvres ne sont pas touchées. Le calcul se fait le long de la surface du corps et non dans l'image : un premier essai dans l'image laissait une couture visible dans le dos, parce que des zones voisines dans la texture ne le sont pas sur le corps. Homme : type caucasien seul, visage un peu allongé, pommettes et menton marqués, yeux bleus, sourcils blonds.
 - **Visage de la femme, finitions.** Deuxième photo de référence : ovale plus long, pommettes hautes, nez droit, yeux bleus. Trois nouveaux réglages dans `config/characters.json` : `eyebrowColor` (sourcils reteints, ici blond, forme `eyebrow001`), `eyelidLightening` (le tour des yeux de la texture, trop sombre, est rapproché de la peau voisine) et `eyeColor`. Lumière des portraits (`render_portrait.py`) plus frontale, pour ne plus creuser les orbites.
@@ -72,6 +73,10 @@ Phase : **personnages de base** (cahier § 10, jalon 3). L'homme et la femme son
 | 2026-12-13 | Visage et peau : pack « system assets » de MakeHuman ; tétons effacés de la texture, relief lissé | CC0, prévu pour le maillage MPFB : chaque pièce s'ajuste seule au corps |
 | 2026-12-13 | Corps plus fins, hanches de la femme plus étroites, homme plus musclé ; les personnages restent adultes (âge 25 ans environ) | Demande du porteur de projet |
 | 2026-12-13 | Même teinte de peau pour l'homme et la femme (`skinTone`), obtenue en corrigeant la copie des textures du pack | Les textures d'origine ont des genoux rouges et des teints différents |
+| 2026-12-13 | Équipement en trois types selon le volume (juste-au-corps, vêtement, pardessus), portables ensemble ; pièce unique avec ses gants et chaussures | Idée du porteur de projet : des règles de volume permettent de combiner les pièces sans rendre les combinaisons |
+| 2026-12-13 | Le vêtement a un volume libre sous un maximum ; le pardessus est construit sur ce maximum | Le vêtement ne dépasse jamais du pardessus, qui est rendu une seule fois |
+| 2026-12-13 | Pardessus et cheveux longs en deux images, derrière et devant | Proposition du porteur de projet : règle le recouvrement des bras et permet capes et cheveux longs |
+| 2026-12-13 | Couvre-chef sans mode : construit sur le volume maximum des cheveux | Plus simple, un seul rendu par chevelure |
 | 2026-12-13 | Les autres animations ne sont pas rendues pour l'instant | Demande du porteur de projet |
 | 2026-12-13 | Le corps MPFB n'est jamais déformé à la construction : le squelette Quaternius prend sa pose de repos (bras, mains, jambes), et les animations sont corrigées d'autant | Déformer le corps abîmait les épaules ; ses poids sont faits pour sa propre pose |
 | 2026-12-13 | Armature avec conservation du volume, suivie d'un lissage correctif | Évite l'écrasement et les plis sombres des genoux et des coudes pliés |
@@ -99,5 +104,8 @@ Phase : **personnages de base** (cahier § 10, jalon 3). L'homme et la femme son
 - [ ] Rendre les 43 animations gratuites pour l'homme et la femme (suspendu)
 - [x] Corriger les épaules et le pli du genou
 - [x] Ajouter le visage (yeux, sourcils, cils, dents, langue) et une texture de peau (pack « system assets » de MakeHuman, CC0)
-- [ ] Cheveux : à demander avec l'équipement (cahier § 8)
+- [x] Définir le système d'équipement (cahier § 8)
+- [ ] Fixer la marge de l'enveloppe maximale et faire un essai avec une première pièce
+- [ ] Écrire le rendu des couches d'équipement (cache, deux images, ombre) et le contrôle des enveloppes
+- [ ] Trouver ou modeler un pardessus sous licence libre (le pack MakeHuman n'en a pas)
 - [ ] Lancer `render_test.bat` sur le PC (vérifie Blender 5.3 et la carte graphique)

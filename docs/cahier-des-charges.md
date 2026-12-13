@@ -1,6 +1,6 @@
 # Cahier des charges : Blender Animation, générateur de sprites isométriques
 
-- **Version** : 0.7, 13 décembre 2026
+- **Version** : 0.8, 13 décembre 2026
 - **Statut** : en cours de cadrage. Les sections marquées « À décider » attendent une réponse.
 - **Journal et liste à faire** : voir `compte-rendu.md` dans le même dossier.
 
@@ -196,11 +196,66 @@ Tant que ce contrat est respecté, l'outil et MapIso évoluent chacun de leur c�
 
 ## 8. Équipement (défini pas à pas)
 
-Principe : chaque élément d'équipement est une **couche** (vêtement, cheveux, arme, armure…) ajustée sur le corps de base, rendue comme le § 6, et empilée par `AnimListDirection` dans MapIso.
+Principe : chaque élément d'équipement est une **couche** ajustée sur le corps de base, rendue comme le § 6, et empilée par `AnimListDirection` dans MapIso. Le système ci-dessous a été décidé le 13 décembre 2026 avec le porteur de projet.
 
-| N° | Date | Élément demandé | Détails | Statut |
-|---|---|---|---|---|
-| — | — | (aucune demande pour l'instant) | | |
+### 8.1 Les familles d'équipement
+
+| Famille | Nom dans le code | Volume | Contenu |
+|---|---|---|---|
+| **Juste-au-corps** | `fitted` | Colle au corps, ne dépasse pas son volume | Sous-vêtements, collants, habit ajusté |
+| **Vêtement** | `garment` | Libre, mais sous un **volume maximum** | Armure, habit épais ; donne du volume au corps |
+| **Pardessus** | `overcoat` | Enveloppe le corps, par-dessus le volume maximum | Cape, manteau, robe ample |
+| **Chevelure** | `hair` | Reste sous un volume maximum sur le crâne | Cheveux courts ou longs |
+| **Couvre-chef** | `headgear` | Construit par-dessus le volume maximum des cheveux | Chapeau, casque, capuche |
+
+Règles communes :
+1. Un personnage peut porter les trois types de vêtements **en même temps**, plus une chevelure et un couvre-chef.
+2. Chaque pièce est une **pièce unique** : un juste-au-corps, un vêtement ou un pardessus couvre tout le corps sauf la tête. On ne mélange pas les morceaux de deux pièces.
+3. Chaque type peut comprendre ses **gants** et ses **chaussures** : ils font partie de la pièce. On voit ceux de la couche la plus extérieure qui en a.
+4. Chaque pièce est rendue **seule**, une fois pour l'homme et une fois pour la femme. Aucune combinaison n'est rendue : MapIso empile.
+5. Aucun univers n'est fixé pour l'instant (médiéval, moderne…).
+
+### 8.2 Les enveloppes de volume
+
+Ce sont elles qui garantissent qu'une pièce va avec n'importe quelle autre.
+
+- **Enveloppe du corps** : le corps lui-même. Le juste-au-corps s'y colle.
+- **Enveloppe maximale** : le corps gonflé d'une marge (valeur à fixer au premier essai, plus faible aux mains et aux pieds). Le vêtement n'a **pas de volume imposé**, mais il doit rester à l'intérieur ; le pardessus est construit dessus. Un pardessus garde donc la même ampleur quel que soit le vêtement porté dessous.
+- **Enveloppe des cheveux** : volume maximum des cheveux sur le crâne. Toute chevelure reste dedans à cet endroit ; tout couvre-chef est construit dessus. Le couvre-chef n'a donc aucun mode particulier : il se dessine par-dessus les cheveux, et ce qui dépasse en dessous reste visible.
+
+Un contrôle automatique signalera toute pièce qui sort de son enveloppe, sur plusieurs images des animations, comme le fait déjà le contrôle de débordement du cadre (§ 6.4).
+
+### 8.3 Images et ordre d'empilement
+
+Le pardessus et les cheveux longs ont **deux images** : « derrière » (la pièce entière, dessinée avant le corps) et « devant » (seulement ce qui passe devant le corps). Ainsi un bras, quel que soit le volume du vêtement, se dessine de lui-même par-dessus l'image « derrière », et là où l'image « devant » est coupée, on voit la pièce elle-même et non un trou. Les cheveux courts n'ont qu'une image.
+
+Ordre, du dessous vers le dessus :
+
+| Rang | Couche | Nom dans le code |
+|---|---|---|
+| 1 | Ombre | `shadow` |
+| 2 | Cheveux, derrière | `hair_back` |
+| 3 | Pardessus, derrière | `overcoat_back` |
+| 4 | Corps | `body` |
+| 5 | Juste-au-corps | `fitted` |
+| 6 | Vêtement | `garment` |
+| 7 | Pardessus, devant | `overcoat_front` |
+| 8 | Cheveux, devant | `hair_front` |
+| 9 | Couvre-chef | `headgear` |
+
+### 8.4 Rendu
+
+- **Cache** : chaque pièce est rendue avec ce qui peut passer devant elle rendu invisible mais masquant (§ 6.1). Pour le juste-au-corps et le vêtement, c'est le corps. Pour l'image « devant » du pardessus et des cheveux, c'est le corps à l'enveloppe maximale.
+- **Ombre** : le vêtement et le pardessus produisent chacun leur ombre. MapIso affiche l'ombre de la couche la plus extérieure portée.
+- **Coût** : chaque pièce est rendue pour deux personnages, chaque animation et 8 directions. Le rendu se fera sur la carte graphique.
+
+Limites connues, acceptées : des cheveux longs vus de profil paraîtront un peu enfoncés dans un vêtement très épais ; une chevelure très volumineuse devra être réduite pour tenir dans l'enveloppe des cheveux.
+
+### 8.5 Pièces demandées
+
+| N° | Date | Famille | Élément demandé | Détails | Statut |
+|---|---|---|---|---|---|
+| — | — | — | (aucune pièce demandée pour l'instant) | | |
 
 ## 9. Questions ouvertes
 
