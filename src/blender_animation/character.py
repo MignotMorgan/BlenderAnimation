@@ -5,7 +5,7 @@ import sys
 
 import bmesh
 import bpy
-from mathutils import Matrix
+from mathutils import Matrix, Quaternion
 
 # Pour chaque os, l'os enfant qui donne sa direction. Les os absents gardent leur pose :
 # le tronc, le cou et les clavicules restent ceux du corps, sinon les épaules remontent.
@@ -96,48 +96,76 @@ def _find_bone(collection, name):
     return None
 
 
+def _ordered(bones):
+    # Parents avant enfants
+    result = []
+    for bone in bones:
+        if bone.parent is None:
+            result.append(bone)
+            result.extend(bone.children_recursive)
+    return result
+
+
+def _turn(armature, bone, rotation):
+    """Tourne un os en pose autour de sa tête, dans le repère du monde."""
+    world = armature.matrix_world @ bone.matrix
+    pivot = Matrix.Translation(world.translation)
+    bone.matrix = armature.matrix_world.inverted() @ pivot @ rotation.to_matrix().to_4x4() @ pivot.inverted() @ world
+    bpy.context.view_layer.update()
+
+
 def match_rest_pose(body, rig, skeleton):
-    """Met le corps dans la pose de repos du squelette Quaternius.
+    """Donne au squelette Quaternius la pose de repos du corps MPFB.
 
-    Chaque os du corps est tourné pour pointer dans la même direction que
-    l'os Quaternius du même nom, puis la pose est figée dans le maillage.
-    Renvoie la position de chaque articulation du corps, par nom d'os.
+    Le corps n'est pas déformé : ce sont les os de Quaternius qui tournent
+    pour suivre ses bras et ses jambes, puis cette pose devient leur repos.
+    Le corps est ainsi attaché dans la pose pour laquelle ses poids ont été
+    faits, et les épaules gardent leur forme.
+
+    Renvoie (joints, corrections) : la position de chaque articulation du
+    corps, et la rotation appliquée à chaque os, à retirer des animations.
     """
-    def rest_head(name):
-        bone = _find_bone(skeleton.data.bones, name)
-        return skeleton.matrix_world @ bone.head_local
+    def body_head(name):
+        bone = _find_bone(rig.data.bones, name)
+        return rig.matrix_world @ bone.head_local
 
-    def ordered(bones):
-        # Parents avant enfants
-        result = []
-        for bone in bones:
-            if bone.parent is None:
-                result.append(bone)
-                result.extend(bone.children_recursive)
-        return result
+    def posed_head(name):
+        return (skeleton.matrix_world @ _find_bone(skeleton.pose.bones, name).matrix).translation
 
-    for bone in ordered(rig.pose.bones):
-        child_name = DIRECTION_CHILD.get(bone.name)
-        child = rig.pose.bones.get(child_name) if child_name else None
-        if child is None or _find_bone(skeleton.data.bones, bone.name) is None:
+    for bone in _ordered(skeleton.pose.bones):
+        name = bone.name.lower()
+        child_name = DIRECTION_CHILD.get(name)
+        if child_name is None or _find_bone(rig.data.bones, name) is None:
             continue
-        world = rig.matrix_world @ bone.matrix
-        head = world.translation.copy()
-        current = (rig.matrix_world @ child.matrix).translation - head
-        wanted = rest_head(child_name) - rest_head(bone.name)
-        rotation = current.rotation_difference(wanted).to_matrix().to_4x4()
-        pivot = Matrix.Translation(head)
-        bone.matrix = rig.matrix_world.inverted() @ pivot @ rotation @ pivot.inverted() @ world
-        bpy.context.view_layer.update()
+        current = posed_head(child_name) - posed_head(name)
+        wanted = body_head(child_name) - body_head(name)
+        _turn(skeleton, bone, current.rotation_difference(wanted))
 
-    joints = {bone.name.lower(): (rig.matrix_world @ bone.matrix).translation.copy() for bone in rig.pose.bones}
+        # La main tourne aussi autour de son axe, pour que la paume soit du bon côté
+        if name.startswith("hand_"):
+            side = name[-1]
+            axis = wanted.normalized()
 
-    # La pose devient la forme de repos du maillage
-    bpy.context.view_layer.objects.active = body
+            def across(head):
+                vector = head(f"pinky_01_{side}") - head(f"index_01_{side}")
+                return (vector - axis * vector.dot(axis)).normalized()
+
+            _turn(skeleton, bone, across(posed_head).rotation_difference(across(body_head)))
+
+    corrections = {bone.name: bone.matrix_basis.to_quaternion() for bone in skeleton.pose.bones}
+    joints = {bone.name.lower(): rig.matrix_world @ bone.head_local for bone in rig.data.bones}
+
+    # La pose devient le repos du squelette
+    bpy.context.view_layer.objects.active = skeleton
+    bpy.ops.object.mode_set(mode="POSE")
+    bpy.ops.pose.armature_apply(selected=False)
+    bpy.ops.object.mode_set(mode="OBJECT")
+
+    # Le squelette de MPFB n'a servi qu'à donner les poids et les articulations
     for modifier in [m for m in body.modifiers if m.type == "ARMATURE"]:
-        bpy.ops.object.modifier_apply(modifier=modifier.name)
+        body.modifiers.remove(modifier)
     bpy.data.objects.remove(rig, do_unlink=True)
-    return joints
+    return joints, corrections
 
 
 def fit_skeleton(skeleton, joints):
@@ -180,6 +208,9 @@ def bind(body, skeleton):
     body.parent = skeleton
     modifier = body.modifiers.new("Armature", "ARMATURE")
     modifier.object = skeleton
+    # Garde le volume des articulations pliées : sans cela, l'arrière du
+    # genou et le coude s'écrasent en un pli sombre
+    modifier.use_deform_preserve_volume = True
 
 
 def action_fcurves(action):
@@ -192,8 +223,11 @@ def action_fcurves(action):
     return curves
 
 
-def adapt_actions(pelvis_ratio):
-    """Adapte les animations aux proportions du personnage.
+def adapt_actions(pelvis_ratio, corrections):
+    """Adapte les animations au personnage.
+
+    Le repos de certains os a tourné (match_rest_pose) : la même rotation est
+    retirée de chaque image, pour que la pose finale reste celle de l'animation.
 
     Les déplacements d'os autres que la racine et le bassin sont retirés : ils
     imposeraient les longueurs du mannequin. Ceux du bassin sont mis à
@@ -202,6 +236,7 @@ def adapt_actions(pelvis_ratio):
     for action in bpy.data.actions:
         action.use_fake_user = True
         for channelbag, curves in action_fcurves(action):
+            _correct_rotations(curves, corrections)
             for curve in curves:
                 if not curve.data_path.endswith(".location"):
                     continue
@@ -213,6 +248,27 @@ def adapt_actions(pelvis_ratio):
                         point.co.y *= pelvis_ratio
                         point.handle_left.y *= pelvis_ratio
                         point.handle_right.y *= pelvis_ratio
+
+
+def _correct_rotations(curves, corrections):
+    # Les quatre courbes (w, x, y, z) de la rotation de chaque os
+    by_bone = {}
+    for curve in curves:
+        if curve.data_path.endswith(".rotation_quaternion"):
+            by_bone.setdefault(curve.data_path.split('"')[1], {})[curve.array_index] = curve
+    for name, components in by_bone.items():
+        correction = corrections.get(name)
+        if correction is None or len(components) != 4 or correction.angle < 1e-6:
+            continue
+        inverse = correction.inverted()
+        points = [components[i].keyframe_points for i in range(4)]
+        for index in range(len(points[0])):
+            rotation = inverse @ Quaternion([points[i][index].co.y for i in range(4)])
+            for i in range(4):
+                point = points[i][index]
+                point.co.y = rotation[i]
+                point.handle_left.y = rotation[i]
+                point.handle_right.y = rotation[i]
 
 
 def apply_skin(body, color):

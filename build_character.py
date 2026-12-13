@@ -48,12 +48,12 @@ def main():
     pelvis = skeleton.data.bones["pelvis"]
     pelvis_before = (skeleton.matrix_world @ pelvis.head_local).z
 
-    joints = character.match_rest_pose(body, rig, skeleton)
+    joints, corrections = character.match_rest_pose(body, rig, skeleton)
     character.fit_skeleton(skeleton, joints)
     character.bind(body, skeleton)
 
     pelvis_after = (skeleton.matrix_world @ skeleton.data.bones["pelvis"].head_local).z
-    character.adapt_actions(pelvis_after / pelvis_before)
+    character.adapt_actions(pelvis_after / pelvis_before, corrections)
     character.apply_skin(body, config["skinColor"])
 
     body.name = arguments.character
