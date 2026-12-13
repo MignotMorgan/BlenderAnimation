@@ -11,6 +11,7 @@ Phase : **personnages de base** (cahier § 10, jalon 3). L'homme et la femme son
 ## Journal d'évolution
 
 ### 2026-12-13
+- **Corps affinés** (demande du porteur de projet). Femme : poids 0,36, hanches rétrécies, cuisses et fesses un peu réduites. Homme : poids 0,45, musculature au maximum (1,0). `config/characters.json` accepte maintenant des réglages de détail (`targets` : nom d'une cible MPFB et sa force), en plus des curseurs généraux. L'âge ne change pas (curseur à 0,5, environ 25 ans) : les personnages restent des adultes.
 - **Visage et peau ajoutés.** Le pack « system assets » de MakeHuman (CC0) est rangé dans `sources/makehuman/`. `build_character.py` (nouvelle option `--assets`) ajoute les yeux, les sourcils, les cils, les dents, la langue et une texture de peau ; MPFB ajuste chaque pièce au corps. Le corps reste lissé : les tétons sont effacés de la texture (`smooth_skin_texture`) et le relief des tétons et de l'entrejambe est aplani (`smooth_shape`). Lumière un peu baissée, car la texture est plus claire que l'ancienne couleur unie. Nouveau script `render_portrait.py` : gros plans du visage et vues du corps, pour contrôler. Pas de cheveux : ils feront partie de l'équipement (couche à part, exigence G3).
 - Décision du porteur de projet : ne pas rendre les autres animations pour l'instant.
 - **Épaules et genou corrigés.** Cause des épaules : le corps était déformé pour prendre la pose de repos de Quaternius (bras à l'horizontale), puis figé ainsi. Désormais le corps garde sa pose d'origine ; ce sont les os de Quaternius qui tournent pour le suivre, et la même rotation est retirée de chaque image des 43 animations. Cause du genou : le pli de l'articulation s'écrasait ; l'armature conserve maintenant le volume (« preserve volume ») et un lissage correctif (« corrective smooth ») efface le pli restant.
@@ -62,6 +63,7 @@ Phase : **personnages de base** (cahier § 10, jalon 3). L'homme et la femme son
 | 2026-12-13 | Pas d'intégration dans MapIso pour l'instant ; pas de style particulier | Réponses du porteur de projet |
 | 2026-12-13 | Homme : 1,80 m ; femme : 1,70 m ; réglages dans `config/characters.json` | Même échelle pour tous (cahier § 6.4) |
 | 2026-12-13 | Visage et peau : pack « system assets » de MakeHuman ; tétons effacés de la texture, relief lissé | CC0, prévu pour le maillage MPFB : chaque pièce s'ajuste seule au corps |
+| 2026-12-13 | Corps plus fins, hanches de la femme plus étroites, homme plus musclé ; les personnages restent adultes (âge 25 ans environ) | Demande du porteur de projet |
 | 2026-12-13 | Les autres animations ne sont pas rendues pour l'instant | Demande du porteur de projet |
 | 2026-12-13 | Le corps MPFB n'est jamais déformé à la construction : le squelette Quaternius prend sa pose de repos (bras, mains, jambes), et les animations sont corrigées d'autant | Déformer le corps abîmait les épaules ; ses poids sont faits pour sa propre pose |
 | 2026-12-13 | Armature avec conservation du volume, suivie d'un lissage correctif | Évite l'écrasement et les plis sombres des genoux et des coudes pliés |

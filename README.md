@@ -17,7 +17,7 @@ JSON), décrit au § 6.5 du cahier des charges.
 - `build_character.py` : construit un personnage (corps MPFB + squelette Quaternius).
 - `render_sprites.py` : rend une animation en planches de sprites.
 - `render_portrait.py` : rend des gros plans d'un personnage (visage, corps de face et de dos), pour contrôler.
-- `config/characters.json` : la morphologie, la taille, la peau et le visage des personnages.
+- `config/characters.json` : la morphologie (curseurs généraux `macros` et réglages de détail `targets`), la taille, la peau et le visage des personnages.
 - `src/blender_animation/` : le personnage (`character.py`), la scène (`scene.py`), les planches (`sheets.py`), l'aperçu (`preview.py`), le format (`sprite_format.py`).
 - `sources/` : les ressources téléchargées (Quaternius, MPFB…). Hors de git.
 - `characters/` : les personnages construits (.blend). Hors de git.

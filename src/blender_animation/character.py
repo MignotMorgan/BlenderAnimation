@@ -48,6 +48,12 @@ def create_body(definition, assets):
     details = target_service.get_default_macro_info_dict()
     details.update(macros)
     body = human_service.create_human(macro_detail_dict=details)
+    # Réglages de détail (hanches, cuisses…) : nom d'une cible MPFB -> force de 0 à 1
+    for name, value in definition.get("targets", {}).items():
+        path = target_service.target_full_path(name)
+        if path is None:
+            raise ValueError(f"Unknown MPFB target: {name}")
+        target_service.load_target(body, path, weight=value, name=name)
     rig = human_service.add_builtin_rig(body, "game_engine")
 
     # Le visage : MPFB ajuste chaque pièce à la forme du corps et lui donne

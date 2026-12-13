@@ -1,18 +1,19 @@
 {
-  "comment": "skin, eyebrows and eyelashes are folder names in the MakeHuman system assets pack",
+  "comment": "skin, eyebrows and eyelashes are folder names in the MakeHuman system assets pack; targets are MPFB detail targets (name: strength 0..1)",
   "characters": {
     "homme": {
       "heightMeters": 1.8,
       "macros": {
         "gender": 1.0,
         "age": 0.5,
-        "muscle": 0.6,
-        "weight": 0.5,
+        "muscle": 1.0,
+        "weight": 0.45,
         "proportions": 0.5,
         "height": 0.5,
         "cupsize": 0.5,
         "firmness": 0.5
       },
+      "targets": {},
       "skin": "young_caucasian_male",
       "eyebrows": "eyebrow001",
       "eyelashes": "eyelashes01"
@@ -22,12 +23,18 @@
       "macros": {
         "gender": 0.0,
         "age": 0.5,
-        "muscle": 0.5,
-        "weight": 0.5,
+        "muscle": 0.55,
+        "weight": 0.36,
         "proportions": 0.5,
         "height": 0.5,
         "cupsize": 0.5,
         "firmness": 0.6
+      },
+      "targets": {
+        "hip-scale-horiz-decr": 0.7,
+        "l-upperleg-scale-horiz-decr": 0.3,
+        "r-upperleg-scale-horiz-decr": 0.3,
+        "buttocks-volume-decr": 0.2
       },
       "skin": "young_caucasian_female",
       "eyebrows": "eyebrow006",
