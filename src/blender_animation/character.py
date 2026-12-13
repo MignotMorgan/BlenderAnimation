@@ -7,7 +7,7 @@ from pathlib import Path
 import bmesh
 import bpy
 import numpy as np
-from mathutils import Matrix, Quaternion
+from mathutils import Matrix, Quaternion, Vector
 
 # Pour chaque os, l'os enfant qui donne sa direction. Les os absents gardent leur pose :
 # le tronc, le cou et les clavicules restent ceux du corps, sinon les épaules remontent.
@@ -76,6 +76,8 @@ def create_body(definition, assets):
         parts.append(hair_object)
         if definition.get("hairColor"):
             tint_texture(hair_object, definition["hairColor"])
+    if definition.get("eyebrowColor"):
+        tint_texture(parts[1], definition["eyebrowColor"])
     # Couleur des yeux : l'image de l'iris est remplacée par celle du pack
     eye_color = definition.get("eyeColor")
     if eye_color:
@@ -383,7 +385,7 @@ def _correct_rotations(curves, corrections):
                 point.handle_right.y = rotation[i]
 
 
-def smooth_skin_texture(body, folder):
+def smooth_skin_texture(body, folder, eyes=None, eyelid_lightening=0.0):
     """Efface les tétons de la texture de peau : le corps est lissé (cahier des charges, § 4.3).
 
     Le relief, lui, est lissé par smooth_shape.
@@ -416,7 +418,7 @@ def smooth_skin_texture(body, folder):
                     points.append((uv.x * width, uv.y * height))
         return np.array(points)
 
-    def repaint(points, margin):
+    def repaint(points, margin, strength=1.0):
         if len(points) == 0:
             return
         center = points.mean(axis=0)
@@ -425,7 +427,7 @@ def smooth_skin_texture(body, folder):
         ring = (distance > radius * 1.05) & (distance < radius * 1.5)
         color = pixels[ring][:, :3].mean(axis=0)
         # Bord fondu, pour ne pas voir la retouche
-        weight = np.clip((radius - distance) / (radius * 0.35), 0.0, 1.0)[..., None]
+        weight = np.clip((radius - distance) / (radius * 0.35), 0.0, 1.0)[..., None] * strength
         pixels[..., :3] = pixels[..., :3] * (1 - weight) + color * weight
 
     # Les tétons : une zone de chaque côté du milieu de la texture
@@ -434,6 +436,25 @@ def smooth_skin_texture(body, folder):
         middle = nipples[:, 0].mean()
         repaint(nipples[nipples[:, 0] < middle], 2.2)
         repaint(nipples[nipples[:, 0] >= middle], 2.2)
+
+    # Le tour des yeux : la texture du pack y est sombre, ce qui durcit le regard.
+    # Il est rapproché de la couleur de la peau voisine
+    if eyes is not None and eyelid_lightening > 0.0:
+        centers = [v.co for v in eyes.data.vertices]
+        for side in (-1.0, 1.0):
+            half = [co for co in centers if co.x * side > 0.0]
+            center = sum(half, Vector()) / len(half)
+            radius = max((co - center).length for co in half) * 1.5
+            near = {v.index for v in body.data.vertices if (v.co - center).length < radius}
+            points = np.array([
+                (uv_layer[loop_index].uv.x * width, uv_layer[loop_index].uv.y * height)
+                for polygon in body.data.polygons for loop_index in polygon.loop_indices
+                if body.data.loops[loop_index].vertex_index in near])
+            # Le fond de l'orbite est rangé ailleurs dans la texture : on ne garde
+            # que les points groupés autour de l'œil
+            middle = np.median(points, axis=0)
+            spread = np.linalg.norm(points - middle, axis=1)
+            repaint(points[spread < 2.5 * np.median(spread)], 1.15, eyelid_lightening)
 
     Path(folder).mkdir(parents=True, exist_ok=True)
     smoothed = bpy.data.images.new(f"{body.name}_skin", width, height, alpha=True)

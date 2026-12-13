@@ -66,8 +66,8 @@ def main():
         camera_data.ortho_scale = width
         camera.location = Vector((0.0, 0.0, height)) + direction * 10.0
         camera.rotation_euler = (math.pi / 2, 0.0, math.radians(angle))
-        # Lumière de face, un peu au-dessus et de côté
-        light = (-direction + Vector((0.0, 0.0, -0.6)) + direction.cross(Vector((0, 0, 1))) * 0.5).normalized()
+        # Lumière presque de face, à peine au-dessus et de côté : elle ne creuse pas les orbites
+        light = (-direction + Vector((0.0, 0.0, -0.3)) + direction.cross(Vector((0, 0, 1))) * 0.35).normalized()
         sun.rotation_euler = light.to_track_quat("-Z", "Y").to_euler()
         scene.render.filepath = str(folder / f"{arguments.character}_{name}.png")
         bpy.ops.render.render(write_still=True)

@@ -1,5 +1,5 @@
 {
-  "comment": "skin, eyebrows and eyelashes are folder names in the MakeHuman system assets pack; eyeColor is a file of eyes/materials (blue, brown, green, grey, ice...); targets are MPFB detail targets (name: strength 0..1)",
+  "comment": "skin, eyebrows and eyelashes are folder names in the MakeHuman system assets pack; eyeColor is a file of eyes/materials (blue, brown, green, grey, ice...); targets are MPFB detail targets (name: strength 0..1); eyebrowColor and hairColor are red, green, blue from 0 to 1; eyelidLightening (0..1) brings the skin around the eyes closer to the surrounding skin",
   "characters": {
     "homme": {
       "heightMeters": 1.8,
@@ -72,9 +72,15 @@
         "chin-height-incr": 0.15
       },
       "skin": "young_caucasian_female",
-      "eyebrows": "eyebrow006",
+      "eyebrows": "eyebrow001",
       "eyelashes": "eyelashes01",
-      "eyeColor": "blue"
+      "eyeColor": "blue",
+      "eyebrowColor": [
+        0.9,
+        0.76,
+        0.52
+      ],
+      "eyelidLightening": 0.6
     }
   }
 }

@@ -61,7 +61,8 @@ def main():
 
     body.name = arguments.character
     folder = Path(arguments.output)
-    character.smooth_skin_texture(body, folder / "textures")
+    character.smooth_skin_texture(body, folder / "textures", eyes=parts[0],
+                                    eyelid_lightening=definition.get("eyelidLightening", 0.0))
     skeleton.name = f"{arguments.character}_skeleton"
     folder.mkdir(parents=True, exist_ok=True)
     # Les textures voyagent avec le fichier
