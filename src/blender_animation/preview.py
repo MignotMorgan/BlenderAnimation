@@ -19,7 +19,7 @@ TEMPLATE = """<!DOCTYPE html>
 <h1>__TITLE__</h1>
 <p>
   <label>Taille <select id="size"></select></label>
-  <label><input type="checkbox" id="shadow" checked> Ombre</label>
+  <span id="layers"></span>
   <label><input type="checkbox" id="tile" checked> Case du sol</label>
   <label><input type="checkbox" id="frame"> Cadre</label>
 </p>
@@ -30,6 +30,19 @@ const animation = __JSON__;
 
 const sizeSelect = document.getElementById("size");
 for (const size of Object.keys(animation.sizes)) sizeSelect.add(new Option(size + " px", size));
+
+// Une case à cocher par couche, pour l'afficher ou la cacher
+const layerNames = { shadow: "Ombre", body: "Corps" };
+const layerBoxes = {};
+for (const layer of animation.layers) {
+    const label = document.createElement("label");
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.checked = true;
+    label.append(box, " " + (layerNames[layer] || layer));
+    document.getElementById("layers").append(label);
+    layerBoxes[layer] = box;
+}
 
 let canvases = [];
 let images = {};
@@ -76,7 +89,7 @@ function draw(time) {
             context.fill();
         }
         for (const layer of animation.layers) {
-            if (layer === "shadow" && !document.getElementById("shadow").checked) continue;
+            if (!layerBoxes[layer].checked) continue;
             for (const { image, sheet } of images[layer]) {
                 const column = frame - sheet.firstFrame;
                 if (column < 0 || column >= sheet.columns || !image.complete) continue;

@@ -5,6 +5,8 @@ import math
 import bpy
 from mathutils import Vector
 
+from . import equipment
+
 # Distance de la caméra : sans effet sur une vue orthographique, il suffit d'être hors du personnage
 CAMERA_DISTANCE = 20.0
 # Éclairage commun à tous les rendus : un soleil et une lumière d'ambiance
@@ -168,7 +170,13 @@ def set_direction(rig, index, count):
 
 
 def set_layer(scene, layer, meshes, shadow_catcher, ambient_strength=AMBIENT_STRENGTH):
-    """Prépare la scène pour une couche : "body" (le personnage) ou "shadow" (son ombre seule)."""
+    """Prépare la scène pour une couche.
+
+    "shadow" : l'ombre du corps seule. "body" : le corps nu. Toute autre couche
+    est une pièce d'équipement (voir equipment.layer_name) : elle est rendue
+    seule, le corps servant de cache. Il est invisible, mais il masque ce qui
+    passe derrière lui : une main nue devant le torse découpe ainsi la pièce.
+    """
     is_shadow = layer == "shadow"
     shadow_catcher.hide_render = not is_shadow
     # Pour l'ombre, seul le soleil éclaire : la lumière d'ambiance laisserait
@@ -176,5 +184,17 @@ def set_layer(scene, layer, meshes, shadow_catcher, ambient_strength=AMBIENT_STR
     background = scene.world.node_tree.nodes["Background"]
     background.inputs["Strength"].default_value = 0.0 if is_shadow else ambient_strength
     for mesh in meshes:
-        # Invisible pour la caméra, mais projette toujours son ombre
+        if equipment.is_equipment(mesh):
+            mesh.hide_render = equipment.layer_name(mesh) != layer
+            continue
+        # Pour l'ombre : invisible pour la caméra, mais projette toujours son ombre
         mesh.visible_camera = not is_shadow
+        mesh.is_holdout = layer not in ("shadow", "body")
+
+
+def equipment_layers(meshes):
+    """Noms des couches d'équipement présentes dans le personnage, dans l'ordre d'empilement."""
+    order = ["fitted", "garment", "overcoat", "hair", "headgear", "held"]
+    pieces = [mesh for mesh in meshes if equipment.is_equipment(mesh)]
+    pieces.sort(key=lambda mesh: (order.index(mesh[equipment.FAMILY]), mesh[equipment.PIECE]))
+    return [equipment.layer_name(mesh) for mesh in pieces]

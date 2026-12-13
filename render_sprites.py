@@ -34,6 +34,8 @@ def parse_arguments():
     parser.add_argument("--device", choices=["CPU", "GPU"], default="CPU")
     parser.add_argument("--only-direction", default=None, help="render a single direction, for a quick test")
     parser.add_argument("--no-loop", action="store_true", help="the animation does not loop")
+    parser.add_argument("--layers", default=None,
+                        help="comma-separated layers to render (default: shadow, body and every equipment piece)")
     parser.add_argument("--license", default="", help="license of the source, written in the JSON")
     return parser.parse_args(arguments)
 
@@ -85,11 +87,17 @@ def main():
         sprite_format = dataclasses.replace(sprite_format, directions=(arguments.only_direction,))
     else:
         index = None
-    # L'ombre d'abord : c'est l'ordre de dessin, du fond vers l'avant
-    layers = (["shadow"] if sprite_format.shadow_layer else []) + ["body"]
-
     scene = scene_setup.reset_scene()
     armature, meshes = scene_setup.import_character(arguments.source)
+    # L'ombre d'abord, puis le corps, puis l'équipement : c'est l'ordre de
+    # dessin, du fond vers l'avant
+    layers = (["shadow"] if sprite_format.shadow_layer else []) + ["body"] + scene_setup.equipment_layers(meshes)
+    if arguments.layers:
+        wanted = arguments.layers.split(",")
+        unknown = [layer for layer in wanted if layer not in layers]
+        if unknown:
+            raise SystemExit(f"Unknown layers: {unknown}. Available: {layers}")
+        layers = [layer for layer in layers if layer in wanted]
     action = scene_setup.find_action(arguments.animation)
     scene_setup.assign_action(armature, action)
     scene_setup.setup_render(scene, sprite_format, arguments.samples, arguments.device)

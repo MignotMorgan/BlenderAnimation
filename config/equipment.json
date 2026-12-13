@@ -1,0 +1,34 @@
+{
+  "comment": "equipment pieces (spec section 8). family: fitted, garment, overcoat, hair, headgear, held. A fitted piece is cut out of the body itself; each cut removes what lies beyond a bone's joint (offsetMeters moves the cut further along the limb)",
+  "pieces": {
+    "tenue_ajustee": {
+      "family": "fitted",
+      "label": "Tenue ajustée complète",
+      "cuts": [
+        {
+          "bone": "neck_01",
+          "offsetMeters": 0.02
+        },
+        {
+          "bone": "hand_l"
+        },
+        {
+          "bone": "hand_r"
+        },
+        {
+          "bone": "foot_l"
+        },
+        {
+          "bone": "foot_r"
+        }
+      ],
+      "offsetMeters": 0.004,
+      "color": [
+        0.1,
+        0.13,
+        0.2
+      ],
+      "roughness": 0.55
+    }
+  }
+}

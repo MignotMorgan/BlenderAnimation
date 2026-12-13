@@ -15,10 +15,11 @@ JSON), décrit au § 6.5 du cahier des charges.
 
 - `config/sprite_format.json` : le format des sprites (cadre, échelle, caméra, tailles, directions).
 - `build_character.py` : construit un personnage (corps MPFB + squelette Quaternius).
-- `render_sprites.py` : rend une animation en planches de sprites.
+- `build_equipment.py` : ajoute les pièces d'équipement de `config/equipment.json` à un personnage construit.
+- `render_sprites.py` : rend une animation en planches de sprites, une planche par couche (ombre, corps, chaque pièce d'équipement).
 - `render_portrait.py` : rend des gros plans d'un personnage (visage, corps de face et de dos), pour contrôler.
 - `config/characters.json` : la morphologie (curseurs généraux `macros` et réglages de détail `targets`), la taille, la peau et le visage des personnages.
-- `src/blender_animation/` : le personnage (`character.py`), la scène (`scene.py`), les planches (`sheets.py`), l'aperçu (`preview.py`), le format (`sprite_format.py`).
+- `src/blender_animation/` : le personnage (`character.py`), l'équipement (`equipment.py`), la scène (`scene.py`), les planches (`sheets.py`), l'aperçu (`preview.py`), le format (`sprite_format.py`).
 - `sources/` : les ressources téléchargées (Quaternius, MPFB…). Hors de git.
 - `characters/` : les personnages construits (.blend). Hors de git.
 - `output/` : les images produites. Hors de git.
@@ -41,6 +42,16 @@ Le script crée le corps avec MPFB (réglages dans `config/characters.json`), lu
 le visage et la peau du pack MakeHuman, adapte le squelette Quaternius à la pose et aux
 articulations du corps, corrige les animations d'autant, puis enregistre `characters/<personnage>.blend` avec toutes les animations.
 Il demande l'extension MPFB (Édition > Préférences > Obtenir des extensions).
+
+## Ajouter l'équipement
+
+```
+blender --background --python build_equipment.py -- --character homme
+```
+
+Le script ouvre `characters/<personnage>.blend`, y ajoute les pièces décrites dans
+`config/equipment.json` et l'enregistre. Il n'a pas besoin de MPFB. Chaque pièce devient
+une couche au rendu : elle est rendue seule, le corps servant de cache.
 
 ## Rendre une animation
 
