@@ -146,7 +146,7 @@ Rappel de la règle du rectangle, pour une entité de `width` cases de large et 
 - Aucune planche ne dépasse **4 096 pixels** de côté, limite courante des navigateurs. En 256, cela permet 16 images par animation ; au-delà, l'animation est répartie sur plusieurs planches.
 
 **Planches**
-- Une planche par **personnage**, **couche** et **animation**, par exemple `homme_corps_marche.png`, `homme_cheveux_marche.png`.
+- Une planche par **personnage**, **couche** et **animation**, nommée `<personnage>_<couche>_<animation>_<taille>_<n>.png`, par exemple `homme_body_Walk_Loop_256_0.png`.
 - **8 lignes**, une par direction, dans l'ordre par défaut de MapIso : sud-est, sud, sud-ouest, ouest, nord-ouest, nord, nord-est, est.
 - **Une colonne par image**, fond transparent.
 

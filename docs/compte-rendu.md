@@ -6,11 +6,12 @@ Ce document suit l'évolution du projet : ce qui a été fait, les décisions pr
 
 ## État actuel
 
-Phase : **fin du cadrage**. Le cahier des charges v0.5 (`cahier-des-charges.md`) répond à toutes les questions de cadrage. Prochaine étape : le banc d'essai (cahier § 10, jalon 2).
+Phase : **banc d'essai** (cahier § 10, jalon 2). Le rendu Blender → planches fonctionne ; il reste à afficher les planches dans MapIso et à choisir le style.
 
 ## Journal d'évolution
 
 ### 2026-12-13
+- **Banc d'essai, première moitié réussie.** `render_sprites.py` rend la marche du mannequin Quaternius (`Walk_Loop`, 1,33 s) : 16 images × 8 directions × 2 couches (corps, ombre) en 512, puis planches en 256 et 128, JSON, aperçu HTML. Rendu fait avec Blender 5.3.1 (Cycles, 48 échantillons, processeur : 20 minutes ; bien plus rapide avec une carte graphique). Résultat : aucun débordement, pieds sur le point prévu, tête du mannequin (1,83 m) sous le haut du cadre. Reste : affichage dans MapIso et choix du style.
 - Dépôt GitHub `MignotMorgan/BlenderAnimation` créé et premier commit poussé.
 - UAL 1 Standard (gratuit) copié dans `sources/quaternius/` : squelette et animations en FBX (Unity) et GLB (Unreal-Godot), chacun avec et sans root motion (`_RM`). Licence CC0 confirmée par le `License.txt` de l'archive.
 - Création du projet `C:\Projets\BlenderAnimation`, avec son dépôt git : README, documents (cahier des charges, compte rendu, registre des licences), format des sprites (`config/sprite_format.json`) et son lecteur Python. Calcul vérifié : la boîte de référence se projette sur 256 px et la tête d'un homme de 1,80 m arrive à y = 42.
@@ -52,6 +53,8 @@ Phase : **fin du cadrage**. Le cahier des charges v0.5 (`cahier-des-charges.md`)
 | 2026-12-13 | Plateformes : web et Steam | Réponse du porteur de projet |
 | 2026-12-13 | Corps de base nu et lissé (entre les jambes, poitrine sans tétons) | Réponse du porteur de projet |
 | 2026-12-13 | Blender 5.3 | Version installée |
+| 2026-12-13 | Rendu avec Cycles ; ombre à 45 % d'opacité (`shadowOpacity`) ; soleil fixe par rapport à la caméra | Cycles sait isoler l'ombre (« shadow catcher ») ; la lumière vient toujours du même côté de l'écran, comme dans le jeu |
+| 2026-12-13 | Nom des planches : `<personnage>_<couche>_<animation>_<taille>_<n>.png` | `<n>` numérote les planches quand une animation dépasse 4 096 px |
 | 2026-12-13 | Images actuelles temporaires, jamais livrées | Remplacées par les images de Blender Animation |
 
 ## À faire
@@ -70,4 +73,6 @@ Phase : **fin du cadrage**. Le cahier des charges v0.5 (`cahier-des-charges.md`)
 - [x] Créer le projet et son dépôt git
 - [x] Télécharger UAL 1 gratuit dans `sources/quaternius/`
 - [x] Créer le dépôt GitHub
-- [ ] Écrire le script du banc d'essai
+- [x] Écrire le script du banc d'essai et rendre la marche
+- [ ] Afficher les planches du mannequin dans MapIso
+- [ ] Lancer `render_test.bat` sur le PC (vérifie Blender 5.3 et la carte graphique)
