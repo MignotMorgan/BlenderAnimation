@@ -55,21 +55,26 @@
         "r-upperleg-scale-horiz-decr": 0.3,
         "buttocks-volume-decr": 0.2,
         "measure-waist-circ-decr": 0.4,
-        "head-scale-horiz-decr": 0.4,
-        "head-scale-vert-incr": 0.2,
-        "head-fat-decr": 0.5,
-        "chin-width-decr": 0.3,
-        "chin-height-incr": 0.3,
+        "head-scale-horiz-decr": 0.2,
+        "head-fat-decr": 0.2,
+        "chin-width-decr": 0.4,
         "nose-scale-horiz-decr": 0.3,
-        "l-cheek-bones-incr": 0.5,
-        "l-cheek-volume-decr": 0.4,
-        "r-cheek-bones-incr": 0.5,
-        "r-cheek-volume-decr": 0.4
+        "l-cheek-bones-incr": 0.4,
+        "l-cheek-volume-decr": 0.1,
+        "r-cheek-bones-incr": 0.4,
+        "r-cheek-volume-decr": 0.1,
+        "head-oval": 0.5,
+        "nose-volume-decr": 0.2,
+        "nose-point-up": 0.2,
+        "mouth-upperlip-volume-incr": 0.5,
+        "mouth-lowerlip-volume-incr": 0.5,
+        "l-eye-scale-incr": 0.3,
+        "r-eye-scale-incr": 0.3
       },
       "skin": "young_caucasian_female",
       "eyebrows": "eyebrow006",
       "eyelashes": "eyelashes01",
-      "eyeColor": "blue"
+      "eyeColor": "ice"
     }
   }
 }
