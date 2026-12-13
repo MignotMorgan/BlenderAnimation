@@ -6,11 +6,12 @@ Ce document suit l'évolution du projet : ce qui a été fait, les décisions pr
 
 ## État actuel
 
-Phase : **personnages de base** (cahier § 10, jalon 3). L'homme et la femme sont construits, ont un visage et une peau, et marchent. Le rendu des autres animations est suspendu (demande du porteur de projet). Prochaine étape : l'équipement, pas à pas. L'affichage dans MapIso est reporté.
+Phase : **personnages de base** (cahier § 10, jalon 3). L'homme et la femme sont construits et validés (morphologie, visage nordique, teint uniforme), et marchent. Le rendu des autres animations est suspendu (demande du porteur de projet). Prochaine étape : l'équipement, pas à pas. L'affichage dans MapIso est reporté.
 
 ## Journal d'évolution
 
 ### 2026-12-13
+- **Personnages validés par le porteur de projet** (morphologie, visages nordiques, teint). Marche rendue de nouveau pour l'homme et la femme (8 directions, corps et ombre, aucun débordement) ; personnages, planches et portraits copiés dans `C:\\Projets\\BlenderAnimation`. Prochaine étape : l'équipement, pas à pas (cahier § 8), en commençant sans doute par les cheveux.
 - **Teint uniformisé et visage nordique de l'homme** (demande du porteur de projet : couleur des corps mauvaise, genoux trop rouges). Nouveaux réglages `skinTone` et `skinEvenness` : les plages de couleur de la texture (genoux rouges, visage pâle, ombre du crâne) sont ramenées vers une même teinte pour l'homme et la femme, le grain de la peau est gardé, les lèvres ne sont pas touchées. Le calcul se fait le long de la surface du corps et non dans l'image : un premier essai dans l'image laissait une couture visible dans le dos, parce que des zones voisines dans la texture ne le sont pas sur le corps. Homme : type caucasien seul, visage un peu allongé, pommettes et menton marqués, yeux bleus, sourcils blonds.
 - **Visage de la femme, finitions.** Deuxième photo de référence : ovale plus long, pommettes hautes, nez droit, yeux bleus. Trois nouveaux réglages dans `config/characters.json` : `eyebrowColor` (sourcils reteints, ici blond, forme `eyebrow001`), `eyelidLightening` (le tour des yeux de la texture, trop sombre, est rapproché de la peau voisine) et `eyeColor`. Lumière des portraits (`render_portrait.py`) plus frontale, pour ne plus creuser les orbites.
 - **Visage de la femme adouci** d'après une photo de référence fournie par le porteur de projet : ovale plus doux, lèvres plus pleines, yeux un peu plus grands et très clairs (`ice`), nez plus petit. Seuls les traits généraux sont repris : le personnage ne doit pas être reconnaissable comme une personne réelle (projet commercial, exigence G8). La photo n'est pas rangée dans le projet.
