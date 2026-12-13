@@ -12,6 +12,7 @@ Phase : **personnages de base** (cahier § 10, jalon 3). L'homme et la femme son
 
 ### 2026-12-13
 
+- **Premiers objets tenus** : une épée et un bouclier rond du pack Quaternius « Medieval Weapons » (CC0), sans retouche. Chaque objet est rigide et fixé à un os : la main quand il est tenu, le bassin ou le dos quand il est rangé. La prise est calculée d'après les os de la main (manche le long des phalanges, pointe du côté du pouce), donc sans réglage par personnage. `config/animations.json` dit quelles animations prennent l'objet en main ; `render_walk.bat` rend maintenant la marche (objets rangés) et les deux animations d'épée (objets en main). Le porteur de projet a levé la suspension pour ces deux animations seulement. Limites notées au cahier § 8.5 : cache réduit au corps nu, pas d'ombre des objets, pas d'animation de bouclier.
 - **Premier couvre-chef** : le chapeau de feutre du pack MakeHuman, pour l'homme et la femme, sans retouche. Il est dessiné par-dessus les cheveux, sans mode particulier, comme décidé. En 3D les cheveux traversent le chapeau, mais cela ne se voit pas dans les planches puisque sa couche est au-dessus. Le chapeau n'est pas encore agrandi à l'enveloppe des cheveux (non chiffrée).
 - **Premier pardessus** : la robe de moine du pack communautaire MakeHuman `suits02` (auteur Donitz, CC0), pour l'homme et la femme, sans retouche. Le modèle `Cape.blend` trouvé sur CGTrader est écarté (licence non vérifiée, décision du porteur de projet : rester en CC0). La capuche choisie est la version rabattue sur les épaules : la version portée cachait le visage et les cheveux étaient dessinés par-dessus. La pièce est rendue en deux images (derrière et devant) avec sa couche d'ombre ; une clé `pack` dans `equipment.json` indique le dossier du pack. Essai de marche (sud et nord) : la robe recouvre la veste et la jupe, aucun débordement du cadre.
 
@@ -122,7 +123,9 @@ Phase : **personnages de base** (cahier § 10, jalon 3). L'homme et la femme son
 - [x] Ajouter le visage (yeux, sourcils, cils, dents, langue) et une texture de peau (pack « system assets » de MakeHuman, CC0)
 - [x] Définir le système d'équipement (cahier § 8)
 - [x] Fixer la marge de l'enveloppe maximale et faire un essai avec une première pièce (13 cm et 6 cm, 13/12/2026)
-- [ ] Écrire le rendu des couches d'équipement (cache, deux images, ombre) et le contrôle des enveloppes
+- [x] Écrire le rendu des couches d'équipement (cache, deux images, ombre) et le contrôle des enveloppes
+- [x] Poser les premiers objets tenus : épée et bouclier, en main et rangés (13/12/2026)
+- [ ] Rendre l'ombre des grands objets tenus et utiliser le corps à l'enveloppe maximale comme cache (cahier § 8.5)
 - [ ] Trouver des animations à deux mains et avec bouclier (vérifier les versions complètes de Quaternius UAL)
 - [x] Trouver un pardessus sous licence libre (robe de moine du pack communautaire MakeHuman `suits02`, CC0, 13/12/2026)
 - [x] Vérifier Blender 5.3 et la carte graphique sur le PC (fait avec `render_walk.bat`, 13/12/2026)

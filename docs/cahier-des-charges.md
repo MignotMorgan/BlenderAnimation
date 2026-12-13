@@ -1,6 +1,6 @@
 # Cahier des charges : Blender Animation, générateur de sprites isométriques
 
-- **Version** : 0.9, 13 décembre 2026
+- **Version** : 0.10, 13 décembre 2026
 - **Statut** : en cours de cadrage. Les sections marquées « À décider » attendent une réponse.
 - **Journal et liste à faire** : voir `compte-rendu.md` dans le même dossier.
 
@@ -293,6 +293,8 @@ Avec un objet dans chaque main, les rangs 5 et 13 contiennent deux images chacun
 
 **Points ouverts.** Les objets longs (lance, bâton) sortiront du cadre dans certains gestes : le contrôle de débordement (§ 6.4) le signalera. L'ombre n'est rendue que pour les objets déclarés grands (bouclier, lance). La position des mains sera écrite dans le JSON, pour les effets (étincelles, lueur, projectiles).
 
+**Réalisation (13 décembre 2026).** Chaque objet tenu existe deux fois dans le personnage : en main et rangé. Ses couches s'appellent `held_<pièce>_back`, `held_<pièce>_front`, `stowed_<pièce>_back` et `stowed_<pièce>_front`. Le fichier `config/animations.json` donne les prises que chaque animation accepte (`oneHand`, `offHand`, `twoHands`) : pour ces animations l'objet est rendu en main, pour toutes les autres il est rendu rangé. Une animation ne contient donc jamais les deux états du même objet. Avec deux objets en main, le fichier JSON de l'animation donne dans `heldOrder`, pour chaque direction, l'objet le plus loin de la caméra puis le plus proche. Limites de cette première version : le cache de l'image « devant » est le corps nu et non le corps à l'enveloppe maximale ; les objets n'ont pas encore d'ombre ; aucune animation de bouclier n'existe dans la bibliothèque gratuite, le bouclier suit donc simplement la main gauche pendant les animations d'épée.
+
 ### 8.6 Pièces demandées
 
 | N° | Date | Famille | Élément demandé | Détails | Statut |
@@ -304,6 +306,8 @@ Avec un objet dans chaque main, les rangs 5 et 13 contiennent deux images chacun
 | 5 | 13/12/2026 | Vêtement | Chemisier, jupe et bottes (femme) | Tenue `female_elegantsuit01` et bottes `shoes03` du pack MakeHuman (CC0), réunies en une seule pièce, sans retouche. Couche `garment_chemisier_jupe`. | Posée, essai de marche fait (13/12/2026), à valider |
 | 6 | 13/12/2026 | Couvre-chef | Chapeau de feutre (homme et femme) | Chapeau `fedora01` du pack MakeHuman (CC0), sans retouche. Dessiné par-dessus les cheveux ; ce qui dépasse sous le bord reste visible. Couche `headgear_chapeau`. | Posé, essai de marche fait (13/12/2026), à valider |
 | 7 | 13/12/2026 | Pardessus | Robe de moine, capuche rabattue sur les épaules (homme et femme) | Robe `donitz_monk_robe` et capuche `donitz_monk_robe_hood_off` du pack communautaire MakeHuman `suits02` (auteur Donitz, CC0), réunies en une seule pièce, sans retouche. Deux images : `overcoat_robe_moine_back` et `overcoat_robe_moine_front`, ombre `shadow_overcoat_robe_moine`. La robe vient d'un pack : elle n'est pas construite sur l'enveloppe maximale de 13 cm, elle recouvre les vêtements essayés mais cela reste à contrôler pour chaque nouveau vêtement. | Posée, essai de marche fait (13/12/2026), à valider |
+| 8 | 13/12/2026 | Objet tenu | Épée (homme et femme) | Modèle `Sword` du pack Quaternius « Medieval Weapons » (CC0), sans retouche, mis à l'échelle à 0,85 m. Prise à une main (`oneHand`), main droite. Rangée sur la hanche gauche, pointe vers le bas et l'arrière. Couches `held_epee_*` et `stowed_epee_*`. | Posée, essai fait (13/12/2026), à valider |
+| 9 | 13/12/2026 | Objet tenu | Bouclier rond (homme et femme) | Modèle `Shield_Round` du même pack (CC0), sans retouche, diamètre 0,60 m. Prise `offHand`, main gauche, face tournée vers l'extérieur. Rangé dans le dos. Couches `held_bouclier_*` et `stowed_bouclier_*`. | Posé, essai fait (13/12/2026), à valider |
 
 ## 9. Questions ouvertes
 

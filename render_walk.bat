@@ -1,6 +1,7 @@
 @echo off
-rem Rend la marche de l'homme et de la femme avec toutes leurs couches
-rem (ombre, corps, pièces d'équipement présentes dans characters\*.blend).
+rem Rend la marche et les deux animations d'epee de l'homme et de la femme, avec
+rem toutes leurs couches (ombre, corps, pieces d'equipement de characters\*.blend).
+rem Pendant la marche les objets tenus sont ranges ; ils sont en main pour l'epee.
 rem Pour un autre emplacement de Blender, définir la variable BLENDER avant de lancer.
 rem Le journal complet est écrit dans output\render_walk.log.
 setlocal enabledelayedexpansion
@@ -21,14 +22,16 @@ for %%C in (femme homme) do (
         echo Personnage introuvable : characters\%%C.blend
         echo Personnage introuvable : %%C >> "%LOG%"
     ) else (
-        echo Rendu de %%C en cours, cela peut prendre plusieurs minutes...
-        echo ==== %%C debut !TIME! >> "%LOG%"
-        "%BLENDER%" --background --python "%ROOT%render_sprites.py" -- --source "%ROOT%characters\%%C.blend" --animation Walk_Loop --character %%C --device GPU --samples 32 --license "CC0 1.0" >> "%LOG%" 2>&1
-        echo ==== %%C fin, code !ERRORLEVEL! >> "%LOG%"
+        for %%A in (Walk_Loop Sword_Idle Sword_Attack) do (
+            echo Rendu de %%C, %%A en cours, cela peut prendre plusieurs minutes...
+            echo ==== %%C %%A debut !TIME! >> "%LOG%"
+            "%BLENDER%" --background --python "%ROOT%render_sprites.py" -- --source "%ROOT%characters\%%C.blend" --animation %%A --character %%C --device GPU --samples 32 --license "CC0 1.0" >> "%LOG%" 2>&1
+            echo ==== %%C %%A fin, code !ERRORLEVEL! >> "%LOG%"
+        )
     )
 )
 
 echo Fin %DATE% %TIME% >> "%LOG%"
 echo.
-echo Termine. Apercus : output\femme\Walk_Loop\preview.html et output\homme\Walk_Loop\preview.html
+echo Termine. Apercus : output\femme\ et output\homme\, un dossier par animation, fichier preview.html
 pause

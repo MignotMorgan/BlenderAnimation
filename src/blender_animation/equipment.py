@@ -1,15 +1,18 @@
 """Equipment pieces worn by a character (spec section 8)."""
 
 import math
+from pathlib import Path
 
 import bmesh
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
 FAMILY = "ba_family"
 PIECE = "ba_piece"
 IMAGES = "ba_images"
+GRIP = "ba_grip"
+BONE = "ba_bone"
 ENVELOPE = "ba_max_envelope"
 ENVELOPE_ENDS = "ba_max_envelope_ends"
 
@@ -255,8 +258,140 @@ def for_character(definition, character):
     return {**definition, **definition.get("variants", {}).get(character, {})}
 
 
-def create_piece(body, name, definition):
+def is_carried(obj, grips):
+    """Dit si un objet tenu est rendu pour une animation qui accepte les prises « grips ».
+
+    Chaque objet tenu existe deux fois dans le personnage : en main (famille
+    « held ») et rangé (famille « stowed »). Si l'animation accepte sa prise,
+    l'objet est en main ; sinon il est rangé (cahier des charges, § 8.5).
+    Toutes les autres pièces sont toujours rendues.
+    """
+    if not is_equipment(obj) or obj[FAMILY] not in ("held", "stowed"):
+        return True
+    return (obj[FAMILY] == "held") == (obj.get(GRIP) in grips)
+
+
+def _load_model(path, name, length):
+    """Charge un modèle rigide (fichier OBJ) et le met à l'échelle : sa plus grande dimension vaut « length » mètres."""
+    before = set(bpy.data.objects)
+    bpy.ops.wm.obj_import(filepath=str(path))
+    objects = [obj for obj in bpy.data.objects if obj not in before and obj.type == "MESH"]
+    if not objects:
+        raise ValueError(f"No mesh in {path}")
+    model = objects[0]
+    if len(objects) > 1:
+        with bpy.context.temp_override(active_object=model, selected_editable_objects=objects):
+            bpy.ops.object.join()
+    # La forme est écrite dans le maillage : l'objet lui-même n'est ni tourné ni déplacé
+    model.data.transform(model.matrix_world)
+    model.matrix_world = Matrix.Identity(4)
+    low = Vector(min(v.co[axis] for v in model.data.vertices) for axis in range(3))
+    high = Vector(max(v.co[axis] for v in model.data.vertices) for axis in range(3))
+    model.data.transform(Matrix.Scale(length / max(high - low), 4))
+    model.name = name
+    return model
+
+
+def _frame(first, second):
+    """Repère droit dont le premier axe est « first » et le deuxième au plus près de « second »."""
+    first = Vector(first).normalized()
+    second = Vector(second)
+    second = (second - first * second.dot(first)).normalized()
+    return Matrix((first, second, first.cross(second))).transposed()
+
+
+def _placement(handle, point, tip, face):
+    """Matrice qui pose un modèle : son point de prise sur « point », sa pointe vers « tip », sa face vers « face »."""
+    rotation = _frame(tip, face) @ _frame(handle["tip"], handle["face"]).transposed()
+    return Matrix.Translation(point) @ rotation.to_4x4() @ Matrix.Translation(-Vector(handle["pointMeters"]))
+
+
+def _attach(model, skeleton, bone, matrix):
+    """Fixe un objet rigide à un os : tous ses sommets suivent cet os seul."""
+    model.data.transform(matrix)
+    group = model.vertex_groups.new(name=bone)
+    group.add(range(len(model.data.vertices)), 1.0, "REPLACE")
+    model.parent = skeleton
+    modifier = model.modifiers.new("Armature", "ARMATURE")
+    modifier.object = skeleton
+    model[BONE] = bone
+
+
+def _hand_grip(skeleton, side, definition):
+    """Point de prise et repère de la main, dans la pose de repos : (point, côté du pouce, paume)."""
+    def head(name):
+        return skeleton.matrix_world @ skeleton.data.bones[f"{name}_{side}"].head_local
+
+    hand, knuckle = head("hand"), head("middle_01")
+    # Le manche traverse le poing le long des phalanges, du petit doigt vers l'index
+    thumb_side = (head("index_01") - head("pinky_01")).normalized()
+    fingers = (knuckle - hand).normalized()
+    palm = thumb_side.cross(fingers) if side == "r" else fingers.cross(thumb_side)
+    # « hold » déplace le point de prise dans la main
+    grip = definition.get("hold", {})
+    point = knuckle + fingers * grip.get("alongMeters", 0.0) + palm * grip.get("palmMeters", 0.03) \
+        + thumb_side * grip.get("thumbMeters", 0.0)
+    return point, thumb_side, palm
+
+
+def create_held(body, name, definition, sources):
+    """Crée un objet tenu (outil, arme, bouclier) : une fois en main, une fois rangé.
+
+    Le modèle est un objet rigide du dossier « sources », posé tel quel. En
+    main, il est fixé à l'os de la main : le manche le long des phalanges,
+    la pointe du côté du pouce. Rangé, il est fixé à un os du tronc et posé
+    sur l'enveloppe maximale, à l'endroit où une droite partant de l'os dans
+    la direction donnée sort du corps (cahier des charges, § 8.5).
+    Renvoie les deux objets.
+    """
+    skeleton = body.parent
+    path = Path(sources) / definition["model"]
+    handle = definition["handle"]
+    collections = body.users_collection
+
+    def load(state):
+        model = _load_model(path, f"{body.name}_{name}_{state}", definition["lengthMeters"])
+        for collection in list(model.users_collection):
+            collection.objects.unlink(model)
+        for collection in collections:
+            collection.objects.link(model)
+        tag(model, name, {"family": state, "images": 2})
+        model[GRIP] = definition["grip"]
+        return model
+
+    # En main
+    held = load("held")
+    side = definition["hand"]
+    point, thumb_side, palm = _hand_grip(skeleton, side, definition)
+    # « facing » : la face du modèle regarde la paume (lame à plat dans la
+    # main) ou le dos de la main (bouclier tourné vers l'extérieur)
+    face = palm if definition.get("facing", "palm") == "palm" else -palm
+    _attach(held, skeleton, f"hand_{side}", _placement(handle, point, thumb_side, face))
+
+    # Rangé
+    stowed = load("stowed")
+    stow = definition["stow"]
+    bone = skeleton.data.bones[stow["bone"]]
+    direction = Vector(stow["direction"]).normalized()
+    anchor = skeleton.matrix_world @ bone.head_local + Vector(stow.get("offsetMeters", (0.0, 0.0, 0.0)))
+    skin = bmesh.new()
+    skin.from_mesh(body.data)
+    skin.transform(body.matrix_world)
+    surface = BVHTree.FromBMesh(skin)
+    hit = surface.ray_cast(anchor + direction * 2.0, -direction)[0]
+    skin.free()
+    if hit is None:
+        raise ValueError(f"Stow point of {name}: no body surface in direction {stow['direction']} from bone {stow['bone']}")
+    margin = stow.get("marginMeters", body.get(ENVELOPE, 0.0))
+    _attach(stowed, skeleton, stow["bone"], _placement(handle, hit + direction * margin, stow["tip"], stow["face"]))
+    return [held, stowed]
+
+
+def create_piece(body, name, definition, sources=None):
+    """Crée une pièce sur un personnage déjà construit. Renvoie la liste des objets créés."""
     family = definition["family"]
     if family == "fitted":
-        return create_fitted(body, name, definition)
+        return [create_fitted(body, name, definition)]
+    if family == "held":
+        return create_held(body, name, definition, sources)
     raise ValueError(f"Equipment family not supported yet: {family}")

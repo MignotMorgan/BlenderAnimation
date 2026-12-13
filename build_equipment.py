@@ -26,6 +26,8 @@ def parse_arguments():
     parser.add_argument("--character", required=True, help="name of the character, e.g. homme")
     parser.add_argument("--folder", default=str(ROOT / "characters"), help="folder of the .blend files")
     parser.add_argument("--config", default=str(ROOT / "config" / "equipment.json"))
+    parser.add_argument("--sources", default=str(ROOT / "sources"),
+                        help="folder of the downloaded packs (models of the held objects)")
     parser.add_argument("--pieces", default=None, help="comma-separated piece names (default: all)")
     return parser.parse_args(arguments)
 
@@ -49,9 +51,11 @@ def main():
         # Une pièce déjà présente est refaite
         for obj in [o for o in bpy.data.objects if equipment.is_equipment(o) and o[equipment.PIECE] == name]:
             bpy.data.objects.remove(obj, do_unlink=True)
-        piece = equipment.create_piece(body, name, definition)
-        print(f"Added {piece.name}: {len(piece.data.polygons)} faces, family {definition['family']}")
+        for piece in equipment.create_piece(body, name, definition, arguments.sources):
+            print(f"Added {piece.name}: {len(piece.data.polygons)} faces, family {piece[equipment.FAMILY]}")
 
+    # Les textures des nouveaux modèles voyagent avec le fichier
+    bpy.ops.file.pack_all()
     bpy.ops.wm.save_mainfile()
     print(f"\nDone: {path}")
 

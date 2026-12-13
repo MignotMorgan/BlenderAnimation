@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "src"))
 
 import bpy  # noqa: E402
+from mathutils import Vector  # noqa: E402
 
 from blender_animation import equipment, preview, scene as scene_setup, sheets  # noqa: E402
 from blender_animation.sprite_format import SpriteFormat  # noqa: E402
@@ -36,6 +37,8 @@ def parse_arguments():
     parser.add_argument("--no-loop", action="store_true", help="the animation does not loop")
     parser.add_argument("--layers", default=None,
                         help="comma-separated layers to render (default: shadow, body and every equipment piece)")
+    parser.add_argument("--animations", default=str(ROOT / "config" / "animations.json"),
+                        help="file giving, for each animation, the grips it accepts (held objects)")
     parser.add_argument("--license", default="", help="license of the source, written in the JSON")
     return parser.parse_args(arguments)
 
@@ -110,6 +113,32 @@ def check_envelope(scene, meshes, times, samples=4):
     }
 
 
+def held_order(scene, rig, armature, meshes, times, directions, first_row=None, samples=4):
+    """Ordre de dessin des objets en main, pour chaque direction : du plus loin au plus près de la caméra.
+
+    Avec un objet dans chaque main, celui qui se dessine en dernier dépend de
+    la direction du personnage (cahier des charges, § 8.5). La distance est
+    celle de la main qui tient l'objet, en moyenne sur quelques images.
+    """
+    held = [mesh for mesh in meshes if mesh[equipment.FAMILY] == "held"]
+    if len(held) < 2:
+        return {}
+    order = {}
+    for row, direction in enumerate(directions):
+        scene_setup.set_direction(rig, row if first_row is None else first_row, 8)
+        depth = {mesh: 0.0 for mesh in held}
+        for frame in times[::max(1, len(times) // samples)]:
+            whole = int(frame)
+            scene.frame_set(whole, subframe=frame - whole)
+            # La caméra regarde le long de son axe -Z
+            view = -(scene.camera.matrix_world.to_3x3() @ Vector((0.0, 0.0, 1.0)))
+            for mesh in held:
+                hand = armature.matrix_world @ armature.pose.bones[mesh[equipment.BONE]].head
+                depth[mesh] += hand.dot(view)
+        order[direction] = [equipment.layer_name(mesh) for mesh in sorted(held, key=lambda mesh: -depth[mesh])]
+    return order
+
+
 def main():
     arguments = parse_arguments()
     sprite_format = SpriteFormat.load(arguments.config) if arguments.config else SpriteFormat.load()
@@ -124,7 +153,10 @@ def main():
     scene = scene_setup.reset_scene()
     armature, meshes = scene_setup.import_character(arguments.source)
     # L'ordre des couches est l'ordre de dessin, du fond vers l'avant
-    layers = scene_setup.ordered_layers(meshes, sprite_format.shadow_layer)
+    # Objets tenus : en main si l'animation accepte leur prise, rangés sinon
+    grips = json.loads(Path(arguments.animations).read_text(encoding="utf-8"))["grips"].get(arguments.animation, [])
+    carried = [mesh for mesh in meshes if equipment.is_carried(mesh, grips)]
+    layers = scene_setup.ordered_layers(carried, sprite_format.shadow_layer)
     if arguments.layers:
         wanted = arguments.layers.split(",")
         unknown = [layer for layer in wanted if layer not in layers]
@@ -160,6 +192,8 @@ def main():
         overflow[layer] = found
 
     envelope = check_envelope(scene, meshes, times)
+    order = held_order(scene, rig, armature, [mesh for mesh in carried if equipment.is_equipment(mesh)],
+                       times, sprite_format.directions, index)
     for name, result in envelope.items():
         if not result["inside"]:
             print(f"WARNING: {name} leaves the maximum envelope: {result}")
@@ -191,6 +225,7 @@ def main():
         "sizes": sizes,
         "overflow": overflow,
         "envelope": envelope,
+        "heldOrder": order,
         "source": {"file": Path(arguments.source).name, "license": arguments.license},
     }
     (folder / f"{prefix}.json").write_text(json.dumps(description, indent=2), encoding="utf-8")

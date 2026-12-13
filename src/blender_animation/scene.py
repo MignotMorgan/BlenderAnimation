@@ -207,9 +207,9 @@ def set_layer(scene, layer, meshes, shadow_catcher, ambient_strength=AMBIENT_STR
 
 
 def ordered_layers(meshes, shadow=True):
-    """Toutes les couches du personnage, dans l'ordre de dessin (cahier des charges, § 8.3)."""
-    back_order = ["hair", "held", "overcoat"]
-    front_order = ["fitted", "garment", "overcoat", "hair", "headgear", "held"]
+    """Toutes les couches du personnage, dans l'ordre de dessin (cahier des charges, § 8.3 et § 8.5)."""
+    back_order = ["hair", "stowed", "overcoat", "held"]
+    front_order = ["fitted", "garment", "overcoat", "stowed", "hair", "headgear", "held"]
     pieces = sorted((mesh for mesh in meshes if equipment.is_equipment(mesh)),
                     key=lambda mesh: mesh[equipment.PIECE])
     back = []

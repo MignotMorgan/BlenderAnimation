@@ -1,5 +1,5 @@
 {
-  "comment": "equipment pieces (spec section 8). family: fitted, garment, overcoat, hair, headgear, held. A fitted piece is cut out of the body itself; each cut removes what lies beyond a bone's joint (offsetMeters moves the cut further along the limb). neckline opens the front (shape: v or round; widthMeters at the collar, depthMeters from the collar to the lowest point). variants holds per-character overrides. characters limits a piece to some characters. A piece with assets (MakeHuman pack: hair folder for hair, clothes folder for garment) is fitted by build_character.py, its assets joined into one object; images: 2 renders a back image (whole piece, drawn before the body) and a front image (what passes in front of the body). envelopes: the maximum envelope is the body inflated by maximumMeters (extremitiesMeters at hands and feet); a garment must stay inside. pack: folder of another MakeHuman pack, next to the system assets folder",
+  "comment": "equipment pieces (spec section 8). family: fitted, garment, overcoat, hair, headgear, held. A fitted piece is cut out of the body itself; each cut removes what lies beyond a bone's joint (offsetMeters moves the cut further along the limb). neckline opens the front (shape: v or round; widthMeters at the collar, depthMeters from the collar to the lowest point). variants holds per-character overrides. characters limits a piece to some characters. A piece with assets (MakeHuman pack: hair folder for hair, clothes folder for garment) is fitted by build_character.py, its assets joined into one object; images: 2 renders a back image (whole piece, drawn before the body) and a front image (what passes in front of the body). envelopes: the maximum envelope is the body inflated by maximumMeters (extremitiesMeters at hands and feet); a garment must stay inside. pack: folder of another MakeHuman pack, next to the system assets folder. A held piece (tool, weapon, shield) is a rigid model from the sources folder (model, scaled so that its largest dimension is lengthMeters); grip: oneHand, offHand or twoHands (config/animations.json lists the grips each animation accepts: the object is in hand for those, stowed otherwise); hand: r or l; handle: the grip point of the model (pointMeters), the direction of its tip and of its face, in the model's own axes; facing: palm or back (the face looks at the palm or at the back of the hand); hold: optional offsets alongMeters/palmMeters/thumbMeters that move the grip point in the hand; stow: bone, direction from that bone to the body surface, tip and face directions (x = left of the character, y = back, z = up), optional offsetMeters and marginMeters (default: the maximum envelope)",
   "envelopes": {
     "maximumMeters": 0.13,
     "extremitiesMeters": 0.06
@@ -112,6 +112,94 @@
         "donitz_monk_robe_hood_off"
       ],
       "images": 2
+    },
+    "epee": {
+      "family": "held",
+      "label": "Épée",
+      "model": "quaternius_weapons/OBJ/Sword.obj",
+      "lengthMeters": 0.85,
+      "grip": "oneHand",
+      "hand": "r",
+      "handle": {
+        "pointMeters": [
+          0.0,
+          0.0,
+          -0.06
+        ],
+        "tip": [
+          0,
+          0,
+          1
+        ],
+        "face": [
+          0,
+          1,
+          0
+        ]
+      },
+      "facing": "palm",
+      "stow": {
+        "bone": "pelvis",
+        "direction": [
+          1,
+          0,
+          0
+        ],
+        "tip": [
+          0,
+          0.6,
+          -1
+        ],
+        "face": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "bouclier": {
+      "family": "held",
+      "label": "Bouclier rond",
+      "model": "quaternius_weapons/OBJ/Shield_Round.obj",
+      "lengthMeters": 0.6,
+      "grip": "offHand",
+      "hand": "l",
+      "handle": {
+        "pointMeters": [
+          0.0,
+          0.09,
+          0.0
+        ],
+        "tip": [
+          0,
+          0,
+          1
+        ],
+        "face": [
+          0,
+          -1,
+          0
+        ]
+      },
+      "facing": "back",
+      "stow": {
+        "bone": "spine_03",
+        "direction": [
+          0,
+          1,
+          0
+        ],
+        "tip": [
+          0,
+          0,
+          1
+        ],
+        "face": [
+          0,
+          1,
+          0
+        ]
+      }
     }
   }
 }

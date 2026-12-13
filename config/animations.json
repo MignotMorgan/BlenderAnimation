@@ -1,0 +1,13 @@
+{
+  "comment": "grips accepted by each animation (spec section 8.5). A held object is rendered in hand for the animations that accept its grip, stowed on the character for the others. Animations not listed accept no grip",
+  "grips": {
+    "Sword_Idle": [
+      "oneHand",
+      "offHand"
+    ],
+    "Sword_Attack": [
+      "oneHand",
+      "offHand"
+    ]
+  }
+}
