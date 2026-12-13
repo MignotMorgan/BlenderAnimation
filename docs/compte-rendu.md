@@ -12,6 +12,8 @@ Phase : **personnages de base** (cahier § 10, jalon 3). L'homme et la femme son
 
 ### 2026-12-13
 
+- **Premier vêtement** (famille vêtement) : veste, chemise, jean et chaussures pour l'homme ; chemisier, jupe et bottes pour la femme. Habits du pack MakeHuman choisis par le porteur de projet sur aperçu, posés sans retouche ; l'habit et ses chaussures forment une seule pièce. Problème rencontré : la peau traverse ces habits par endroits, ce qui trouait la couche du vêtement. Solution : au rendu d'un vêtement, la partie du corps qu'il recouvre ne sert plus de cache (`mark_covered`) ; seuls les mains, la tête et le reste du corps découvert le masquent encore. Reste à faire pour cette famille : l'ombre propre du vêtement et le contrôle de l'enveloppe maximale.
+
 - **Cheveux de l'homme** : coupe courte ébouriffée (`short01`), choisie par le porteur de projet sur un aperçu des quatre coupes courtes du pack. Une seule image.
 
 - **Chevelure : cheveux longs détachés pour la femme.** Nouvelle famille dans le code : une chevelure est une pièce de `equipment.json` (coiffure du pack MakeHuman), posée par `build_character.py`. Première pièce à **deux images** : « derrière » (la chevelure entière, dessinée avant le corps) et « devant » (ce qui passe devant le corps). `render_sprites.py` ordonne désormais toutes les couches selon le § 8.3. Des mèches ramenées devant sur la poitrine par le code (`frontLocks`) ont été essayées en deux versions, puis **retirées** à la demande du porteur de projet : la coiffure du pack est gardée telle quelle, tombant dans le dos.

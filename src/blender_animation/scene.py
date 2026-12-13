@@ -186,10 +186,16 @@ def set_layer(scene, layer, meshes, shadow_catcher, ambient_strength=AMBIENT_STR
     # un voile sur toute l'image
     background = scene.world.node_tree.nodes["Background"]
     background.inputs["Strength"].default_value = 0.0 if is_shadow else ambient_strength
+    # Parties du corps recouvertes par la pièce rendue : elles ne la masquent pas
+    covered = {equipment.covered_group(mesh) for mesh in meshes
+               if equipment.is_equipment(mesh) and layer in equipment.layer_names(mesh)}
     for mesh in meshes:
         if equipment.is_equipment(mesh):
             mesh.hide_render = layer not in equipment.layer_names(mesh)
             continue
+        for modifier in mesh.modifiers:
+            if modifier.type == "MASK":
+                modifier.show_render = modifier.name in covered
         # Pour l'ombre et les images « derrière » : invisible pour la caméra,
         # mais projette toujours son ombre
         mesh.visible_camera = not (is_shadow or is_back)

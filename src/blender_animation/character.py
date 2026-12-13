@@ -28,6 +28,10 @@ for _side in ("l", "r"):
 TRANSLATED_BONES = ("root", "pelvis")
 
 
+# Famille d'une pièce -> dossier du pack et type MPFB
+ASSET_FOLDERS = {"hair": ("hair", "Hair"), "garment": ("clothes", "Clothes")}
+
+
 def mpfb_module(name):
     """Renvoie un module de MPFB, où que Blender ait rangé l'extension."""
     for module in list(sys.modules):
@@ -36,11 +40,12 @@ def mpfb_module(name):
     raise RuntimeError("MPFB is not installed: install it from extensions.blender.org (Edit > Preferences > Get Extensions)")
 
 
-def create_body(definition, assets, hair=None):
+def create_body(definition, assets, pieces=None):
     """Crée un corps MPFB avec son visage et son squelette « game_engine ».
 
     assets est le dossier du pack « MakeHuman system assets » décompressé.
-    hair : chevelures à poser, nom de la pièce -> définition (equipment.json).
+    pieces : chevelures et vêtements du pack à poser, nom de la pièce ->
+    définition (equipment.json).
     Renvoie (corps, armature, pièces du visage).
     """
     macros = definition["macros"]
@@ -70,16 +75,24 @@ def create_body(definition, assets, hair=None):
             ("tongue", "tongue01", "Tongue")):
         path = Path(assets) / folder / name / f"{name}.mhclo"
         parts.append(human_service.add_mhclo_asset(str(path), body, asset_type=kind, subdiv_levels=0))
-    # Chevelures : des pièces d'équipement (cahier des charges, § 8), ajustées
-    # ici parce que MPFB a besoin du maillage complet pour les poser
-    for name, piece in (hair or {}).items():
-        asset = piece["asset"]
-        path = Path(assets) / "hair" / asset / f"{asset}.mhclo"
-        hair_object = human_service.add_mhclo_asset(str(path), body, asset_type="Hair", subdiv_levels=0)
-        if piece.get("color"):
-            tint_texture(hair_object, piece["color"])
-        equipment.tag(hair_object, name, piece)
-        parts.append(hair_object)
+    # Chevelures et vêtements du pack : des pièces d'équipement (cahier des
+    # charges, § 8), ajustées ici parce que MPFB a besoin du maillage complet
+    # pour les poser
+    for name, piece in (pieces or {}).items():
+        folder, kind = ASSET_FOLDERS[piece["family"]]
+        objects = []
+        for asset in piece["assets"]:
+            path = Path(assets) / folder / asset / f"{asset}.mhclo"
+            objects.append(human_service.add_mhclo_asset(str(path), body, asset_type=kind, subdiv_levels=0))
+            if piece.get("color"):
+                tint_texture(objects[-1], piece["color"])
+        # Une pièce est d'un seul tenant : l'habit et ses chaussures ne font qu'un objet
+        piece_object = objects[0]
+        if len(objects) > 1:
+            with bpy.context.temp_override(active_object=piece_object, selected_editable_objects=objects):
+                bpy.ops.object.join()
+        equipment.tag(piece_object, name, piece)
+        parts.append(piece_object)
     if definition.get("eyebrowColor"):
         tint_texture(parts[1], definition["eyebrowColor"])
     # Couleur des yeux : l'image de l'iris est remplacée par celle du pack

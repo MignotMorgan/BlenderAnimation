@@ -1,5 +1,5 @@
 {
-  "comment": "equipment pieces (spec section 8). family: fitted, garment, overcoat, hair, headgear, held. A fitted piece is cut out of the body itself; each cut removes what lies beyond a bone's joint (offsetMeters moves the cut further along the limb). neckline opens the front (shape: v or round; widthMeters at the collar, depthMeters from the collar to the lowest point). variants holds per-character overrides. characters limits a piece to some characters. A hair piece uses a MakeHuman hair asset and is fitted by build_character.py; images: 2 renders a back image (whole piece, drawn before the body) and a front image (what passes in front of the body)",
+  "comment": "equipment pieces (spec section 8). family: fitted, garment, overcoat, hair, headgear, held. A fitted piece is cut out of the body itself; each cut removes what lies beyond a bone's joint (offsetMeters moves the cut further along the limb). neckline opens the front (shape: v or round; widthMeters at the collar, depthMeters from the collar to the lowest point). variants holds per-character overrides. characters limits a piece to some characters. A piece with assets (MakeHuman pack: hair folder for hair, clothes folder for garment) is fitted by build_character.py, its assets joined into one object; images: 2 renders a back image (whole piece, drawn before the body) and a front image (what passes in front of the body)",
   "pieces": {
     "tenue_ajustee": {
       "family": "fitted",
@@ -42,7 +42,6 @@
     "cheveux_longs": {
       "family": "hair",
       "label": "Cheveux longs détachés",
-      "asset": "long01",
       "color": [
         0.93,
         0.84,
@@ -51,12 +50,14 @@
       "images": 2,
       "characters": [
         "femme"
+      ],
+      "assets": [
+        "long01"
       ]
     },
     "cheveux_courts": {
       "family": "hair",
       "label": "Cheveux courts ébouriffés",
-      "asset": "short01",
       "color": [
         0.8,
         0.66,
@@ -64,6 +65,31 @@
       ],
       "characters": [
         "homme"
+      ],
+      "assets": [
+        "short01"
+      ]
+    },
+    "veste": {
+      "family": "garment",
+      "label": "Veste, chemise, jean et chaussures",
+      "assets": [
+        "male_casualsuit05",
+        "shoes01"
+      ],
+      "characters": [
+        "homme"
+      ]
+    },
+    "chemisier_jupe": {
+      "family": "garment",
+      "label": "Chemisier, jupe et bottes",
+      "assets": [
+        "female_elegantsuit01",
+        "shoes03"
+      ],
+      "characters": [
+        "femme"
       ]
     }
   }

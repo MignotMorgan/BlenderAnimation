@@ -300,6 +300,8 @@ Avec un objet dans chaque main, les rangs 5 et 13 contiennent deux images chacun
 | 1 | 13/12/2026 | Juste-au-corps | Tenue ajustée complète | Découpée dans le corps : col au cou, poignets, chevilles (mains et pieds nus). Pour la femme, décolleté arrondi (20 cm de large, 19 cm de profondeur) ; col fermé pour l'homme. Couleur bleu-gris provisoire. Couche `fitted_tenue_ajustee`. | Marche rendue sur le PC pour l'homme et la femme (13/12/2026), à valider |
 | 2 | 13/12/2026 | Chevelure | Cheveux longs détachés (femme) | Coiffure `long01` du pack MakeHuman (CC0), blond clair. Elle tombe dans le dos, sans modification (des mèches ramenées devant par le code ont été essayées puis retirées à la demande du porteur de projet). Deux images : `hair_cheveux_longs_back` et `hair_cheveux_longs_front`. | Essai rendu dans le cloud (13/12/2026), à valider |
 | 3 | 13/12/2026 | Chevelure | Cheveux courts ébouriffés (homme) | Coiffure `short01` du pack MakeHuman (CC0), choisie sur aperçu parmi les quatre coupes courtes ; blond foncé. Une seule image : `hair_cheveux_courts`. | Posée (13/12/2026), à valider |
+| 4 | 13/12/2026 | Vêtement | Veste, chemise, jean et chaussures (homme) | Tenue `male_casualsuit05` et chaussures `shoes01` du pack MakeHuman (CC0), réunies en une seule pièce, sans retouche. Couche `garment_veste`. | Posée, essai de marche fait (13/12/2026), à valider |
+| 5 | 13/12/2026 | Vêtement | Chemisier, jupe et bottes (femme) | Tenue `female_elegantsuit01` et bottes `shoes03` du pack MakeHuman (CC0), réunies en une seule pièce, sans retouche. Couche `garment_chemisier_jupe`. | Posée, essai de marche fait (13/12/2026), à valider |
 
 ## 9. Questions ouvertes
 

@@ -42,9 +42,9 @@ def main():
         definition = equipment.for_character(pieces[name], arguments.character)
         if definition is None:
             continue
-        if definition["family"] == "hair":
-            # MPFB pose les cheveux sur le maillage complet, pendant la construction du corps
-            print(f"Skipped {name}: hair is fitted by build_character.py")
+        if "assets" in definition:
+            # MPFB pose les pièces du pack sur le maillage complet, pendant la construction du corps
+            print(f"Skipped {name}: pack assets are fitted by build_character.py")
             continue
         # Une pièce déjà présente est refaite
         for obj in [o for o in bpy.data.objects if equipment.is_equipment(o) and o[equipment.PIECE] == name]:

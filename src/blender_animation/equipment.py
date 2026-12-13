@@ -5,6 +5,7 @@ import math
 import bmesh
 import bpy
 from mathutils import Vector
+from mathutils.bvhtree import BVHTree
 
 FAMILY = "ba_family"
 PIECE = "ba_piece"
@@ -163,6 +164,43 @@ def create_fitted(body, name, definition):
     piece.data.materials.append(_material(piece.name, definition))
     tag(piece, name, definition)
     return piece
+
+
+def covered_group(obj):
+    """Nom du groupe des sommets du corps recouverts par une pièce."""
+    return f"covered_{obj[PIECE]}"
+
+
+def mark_covered(body, piece, reach=0.08):
+    """Repère la partie du corps qu'un vêtement recouvre.
+
+    Un vêtement du pack n'est pas taillé au millimètre : en mouvement, la
+    peau le traverse par endroits. Au rendu de sa couche, la partie du corps
+    qu'il recouvre ne sert donc pas de cache : sinon chaque traversée ferait
+    un trou dans le vêtement. Seul le reste du corps (mains, tête…) masque
+    encore la pièce quand il passe devant elle. Un sommet du corps est
+    recouvert si le vêtement se trouve juste au-dessus de lui (à moins de
+    « reach » mètres vers l'extérieur) ou juste en dessous.
+    """
+    cloth = bmesh.new()
+    cloth.from_mesh(piece.data)
+    surface = BVHTree.FromBMesh(cloth)
+    indices = []
+    for vertex in body.data.vertices:
+        outside = surface.ray_cast(vertex.co + vertex.normal * 0.001, vertex.normal, reach)[0]
+        inside = surface.ray_cast(vertex.co, -vertex.normal, 0.03)[0]
+        if outside is not None or inside is not None:
+            indices.append(vertex.index)
+    cloth.free()
+    name = covered_group(piece)
+    group = body.vertex_groups.new(name=name)
+    group.add(indices, 1.0, "REPLACE")
+    # Le masque retire la partie recouverte ; il n'est actif qu'au rendu de la pièce
+    mask = body.modifiers.new(name, "MASK")
+    mask.vertex_group = name
+    mask.invert_vertex_group = True
+    mask.show_render = False
+    mask.show_viewport = False
 
 
 def for_character(definition, character):
