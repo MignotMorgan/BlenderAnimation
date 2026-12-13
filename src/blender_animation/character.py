@@ -67,6 +67,15 @@ def create_body(definition, assets):
             ("tongue", "tongue01", "Tongue")):
         path = Path(assets) / folder / name / f"{name}.mhclo"
         parts.append(human_service.add_mhclo_asset(str(path), body, asset_type=kind, subdiv_levels=0))
+    # Couleur des yeux : l'image de l'iris est remplacée par celle du pack
+    eye_color = definition.get("eyeColor")
+    if eye_color:
+        image_path = Path(assets) / "eyes" / "materials" / f"{eye_color}_eye.png"
+        if not image_path.exists():
+            raise ValueError(f"Unknown eye colour: {eye_color}")
+        for node in parts[0].active_material.node_tree.nodes:
+            if node.type == "TEX_IMAGE":
+                node.image = bpy.data.images.load(str(image_path))
     skin = Path(assets) / "skins" / definition["skin"] / f"{definition['skin']}.mhmat"
     human_service.set_character_skin(str(skin), body, skin_type="MAKESKIN", material_instances=False)
     # Les curseurs de morphologie deviennent la forme définitive du maillage
