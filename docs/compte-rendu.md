@@ -11,6 +11,8 @@ Phase : **personnages de base** (cahier § 10, jalon 3). L'homme et la femme son
 ## Journal d'évolution
 
 ### 2026-12-13
+
+- **Première pièce d'équipement : tenue ajustée complète** (famille juste-au-corps). `build_equipment.py` la découpe dans le corps (col, poignets, chevilles) ; `render_sprites.py` la rend seule, le corps servant de cache. Marche rendue **sur le PC** avec `render_walk.bat` (carte graphique) : 384 images par personnage (8 directions × 16 images × 3 couches) en **environ 1 minute**, contre environ 40 minutes dans le cloud sans carte graphique. Aucun débordement, empilement correct. La connexion directe à Blender par l'extension « MCP for Blender » n'a pas fonctionné (pas de réponse) : on lance les rendus par fichier `.bat`.
 - **Outils et armes décidés** (cahier v0.9, § 8.5). Une seule famille, l'objet tenu : prise à une main, à deux mains, ou un objet dans chaque main ; fixé à l'os de la main ; visible rangé sur le personnage (hanche ou dos) quand il n'est pas en main ; deux images derrière et devant ; treize couches au plus. Les animations à deux mains et avec bouclier restent à trouver.
 - **Système d'équipement décidé** (cahier v0.8, § 8). Cinq familles : juste-au-corps, vêtement, pardessus, chevelure, couvre-chef. Pièces uniques, rendues seules et empilées par MapIso ; deux enveloppes de volume (corps et maximum) plus une pour les cheveux ; deux images (derrière et devant) pour le pardessus et les cheveux longs ; neuf couches au plus. Rien n'est encore codé ni rendu : prochaine étape, un essai avec une pièce.
 - **Personnages validés par le porteur de projet** (morphologie, visages nordiques, teint). Marche rendue de nouveau pour l'homme et la femme (8 directions, corps et ombre, aucun débordement) ; personnages, planches et portraits copiés dans `C:\\Projets\\BlenderAnimation`. Prochaine étape : l'équipement, pas à pas (cahier § 8), en commençant sans doute par les cheveux.
@@ -111,4 +113,5 @@ Phase : **personnages de base** (cahier § 10, jalon 3). L'homme et la femme son
 - [ ] Écrire le rendu des couches d'équipement (cache, deux images, ombre) et le contrôle des enveloppes
 - [ ] Trouver des animations à deux mains et avec bouclier (vérifier les versions complètes de Quaternius UAL)
 - [ ] Trouver ou modeler un pardessus sous licence libre (le pack MakeHuman n'en a pas)
-- [ ] Lancer `render_test.bat` sur le PC (vérifie Blender 5.3 et la carte graphique)
+- [x] Vérifier Blender 5.3 et la carte graphique sur le PC (fait avec `render_walk.bat`, 13/12/2026)
+- [ ] Valider la tenue ajustée (couleur, hauteur du col) et choisir la pièce suivante
