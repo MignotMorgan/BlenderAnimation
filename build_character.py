@@ -68,7 +68,7 @@ def main():
         character.bind(part, skeleton, smooth_folds=False)
 
     for part in parts:
-        if equipment.is_equipment(part) and part[equipment.FAMILY] == "garment":
+        if equipment.is_equipment(part) and part[equipment.FAMILY] in ("garment", "headgear"):
             equipment.mark_covered(body, part)
 
     pelvis_after = (skeleton.matrix_world @ skeleton.data.bones["pelvis"].head_local).z

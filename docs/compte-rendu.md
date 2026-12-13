@@ -12,6 +12,8 @@ Phase : **personnages de base** (cahier § 10, jalon 3). L'homme et la femme son
 
 ### 2026-12-13
 
+- **Premier couvre-chef** : le chapeau de feutre du pack MakeHuman, pour l'homme et la femme, sans retouche. Il est dessiné par-dessus les cheveux, sans mode particulier, comme décidé. En 3D les cheveux traversent le chapeau, mais cela ne se voit pas dans les planches puisque sa couche est au-dessus. Le chapeau n'est pas encore agrandi à l'enveloppe des cheveux (non chiffrée).
+
 - **Ombre du vêtement et enveloppe maximale.** Chaque vêtement a maintenant sa couche d'ombre (`shadow_garment_…`), en plus de l'ombre du corps nu. Le contrôle de l'enveloppe maximale est écrit : au rendu, l'écart entre le vêtement et le corps est mesuré sur plusieurs images. Mesures de la marche : jupe 12,0 cm, veste 7,8 cm, chaussures 5,4 cm, bottes 3,7 cm. Marges fixées à 13 cm, et 6 cm aux mains et aux pieds (provisoires, à confirmer par le porteur de projet).
 
 - **Premier vêtement** (famille vêtement) : veste, chemise, jean et chaussures pour l'homme ; chemisier, jupe et bottes pour la femme. Habits du pack MakeHuman choisis par le porteur de projet sur aperçu, posés sans retouche ; l'habit et ses chaussures forment une seule pièce. Problème rencontré : la peau traverse ces habits par endroits, ce qui trouait la couche du vêtement. Solution : au rendu d'un vêtement, la partie du corps qu'il recouvre ne sert plus de cache (`mark_covered`) ; seuls les mains, la tête et le reste du corps découvert le masquent encore. Reste à faire pour cette famille : l'ombre propre du vêtement et le contrôle de l'enveloppe maximale.

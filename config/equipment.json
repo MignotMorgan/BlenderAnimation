@@ -95,6 +95,13 @@
       "characters": [
         "femme"
       ]
+    },
+    "chapeau": {
+      "family": "headgear",
+      "label": "Chapeau de feutre",
+      "assets": [
+        "fedora01"
+      ]
     }
   }
 }

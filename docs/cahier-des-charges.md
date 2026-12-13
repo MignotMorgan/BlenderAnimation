@@ -302,6 +302,7 @@ Avec un objet dans chaque main, les rangs 5 et 13 contiennent deux images chacun
 | 3 | 13/12/2026 | Chevelure | Cheveux courts ébouriffés (homme) | Coiffure `short01` du pack MakeHuman (CC0), choisie sur aperçu parmi les quatre coupes courtes ; blond foncé. Une seule image : `hair_cheveux_courts`. | Posée (13/12/2026), à valider |
 | 4 | 13/12/2026 | Vêtement | Veste, chemise, jean et chaussures (homme) | Tenue `male_casualsuit05` et chaussures `shoes01` du pack MakeHuman (CC0), réunies en une seule pièce, sans retouche. Couche `garment_veste`. | Posée, essai de marche fait (13/12/2026), à valider |
 | 5 | 13/12/2026 | Vêtement | Chemisier, jupe et bottes (femme) | Tenue `female_elegantsuit01` et bottes `shoes03` du pack MakeHuman (CC0), réunies en une seule pièce, sans retouche. Couche `garment_chemisier_jupe`. | Posée, essai de marche fait (13/12/2026), à valider |
+| 6 | 13/12/2026 | Couvre-chef | Chapeau de feutre (homme et femme) | Chapeau `fedora01` du pack MakeHuman (CC0), sans retouche. Dessiné par-dessus les cheveux ; ce qui dépasse sous le bord reste visible. Couche `headgear_chapeau`. | Posé, essai de marche fait (13/12/2026), à valider |
 
 ## 9. Questions ouvertes
 

@@ -29,7 +29,7 @@ TRANSLATED_BONES = ("root", "pelvis")
 
 
 # Famille d'une pièce -> dossier du pack et type MPFB
-ASSET_FOLDERS = {"hair": ("hair", "Hair"), "garment": ("clothes", "Clothes")}
+ASSET_FOLDERS = {"hair": ("hair", "Hair"), "garment": ("clothes", "Clothes"), "headgear": ("clothes", "Clothes")}
 
 
 def mpfb_module(name):
