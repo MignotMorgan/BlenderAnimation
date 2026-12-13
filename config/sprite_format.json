@@ -1,0 +1,12 @@
+{
+  "frameSize": 512,
+  "feet": { "x": 256, "y": 384 },
+  "tileSizeMeters": 1.65,
+  "referenceBoxHeightRatio": 0.8165,
+  "camera": { "type": "orthographic", "elevationDegrees": 30, "azimuthDegrees": 45 },
+  "deliveredSizes": [256, 128],
+  "maxSheetSize": 4096,
+  "framesPerSecond": 12,
+  "directions": ["southEast", "south", "southWest", "west", "northWest", "north", "northEast", "east"],
+  "shadowLayer": true
+}

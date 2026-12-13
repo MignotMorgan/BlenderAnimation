@@ -1,0 +1,70 @@
+# Compte rendu du projet Blender Animation
+
+Moteur graphique utilisant Blender pour des animations de personnages en 2.5D isométrique.
+
+Ce document suit l'évolution du projet : ce qui a été fait, les décisions prises (et pourquoi), et ce qu'il reste à faire. Les entrées les plus récentes sont en haut du journal.
+
+## État actuel
+
+Phase : **fin du cadrage**. Le cahier des charges v0.5 (`cahier-des-charges.md`) répond à toutes les questions de cadrage. Prochaine étape : le banc d'essai (cahier § 10, jalon 2).
+
+## Journal d'évolution
+
+### 2026-12-13
+- Création du projet `C:\Projets\BlenderAnimation`, avec son dépôt git : README, documents (cahier des charges, compte rendu, registre des licences), format des sprites (`config/sprite_format.json`) et son lecteur Python. Calcul vérifié : la boîte de référence se projette sur 256 px et la tête d'un homme de 1,80 m arrive à y = 42.
+- MPFB 2 validé pour les corps ; poitrine de la femme lissée. Toutes les questions de cadrage ont une réponse : cahier v0.5. Prochaine étape : banc d'essai.
+- Réponses aux questions ouvertes : produit vendu = moteur MapIso ; web et Steam ; corps nu lissé entre les jambes ; Blender 5.3 ; images actuelles temporaires ; style à voir au rendu. Cahier passé en v0.4.
+- Cahier des charges v0.3 : l'outil s'appelle Blender Animation et ne fait que produire des sprites ; MapIso ne fait que les afficher. Ajout du format des sprites et du contrat d'échange (§ 6.2 à 6.7).
+
+### 2026-12-12
+- Décision : les animations viennent de Quaternius UAL 1 et 2 (qualité et licence CC0 plutôt que volume). Le squelette Quaternius devient le squelette commun ; cahier passé en v0.2.
+- Cahier des charges v0.1 rédigé : choix du personnage de base (6 options comparées, MPFB 2 recommandé), animations (Mixamo recommandé), pipeline de rendu, inventaire des licences.
+- Licences vérifiées : 1 pack non commercial (engvee Prototyping Hero), 2 packs d'origine inconnue, 1 pack non redistribuable (PVGames).
+- Demandes : homme et femme nus, animations ajoutables, équipement défini pas à pas.
+- Réponses partielles : le projet est le moteur existant dans `C:\Moteur Iso` (MapIso + Control, JavaScript, canvas, sans dépendance) ; le projet est commercial.
+- Lecture de l'existant : MapIso dessine déjà des personnages en planches de sprites à couches (corps, vêtements, chaussures, cheveux), 8 directions, selon la « règle du rectangle » décidée le 12 décembre (pas de point d'ancrage). Un compte rendu d'analyse existe déjà dans `C:\Moteur Iso\Compte-rendu\compte-rendu.md`.
+- Questions de cadrage restantes envoyées (rôle exact de Blender, ce qui est vendu, plateformes, style, volume, version de Blender).
+- Lancement du projet.
+- Création de ce compte rendu.
+- Envoi des questions de cadrage pour le cahier des charges (cible, rendu, pipeline Blender, plateformes, style, périmètre).
+
+## Décisions
+
+| Date | Décision | Raison |
+|------|----------|--------|
+| 2026-12-12 | Documents tenus en Markdown dans `docs/` | Versionnés avec le code |
+| 2026-12-13 | Projet dans `C:\Projets\BlenderAnimation`, dépôt git à part | Outil indépendant de MapIso, relié par le contrat d'échange |
+| 2026-12-12 | Code en anglais, commentaires en français | Préférence du porteur de projet |
+| 2026-12-12 | Le moteur cible est MapIso (JavaScript, canvas) | Moteur déjà existant dans `C:\Moteur Iso` |
+| 2026-12-12 | Projet commercial | Réponse du porteur de projet (question 8) |
+| 2026-12-12 | Deux personnages de base, homme et femme, nus ; équipement en couches défini pas à pas | Demande du porteur de projet |
+| 2026-12-13 | **MPFB 2 pour les corps** (validé) | CC0, riggé, vêtements ajustables ; voir cahier § 4.3 |
+| 2026-12-12 | **Animations : Quaternius UAL 1 et 2**, squelette Quaternius commun à l'homme et à la femme ; Mixamo seulement en complément | Choix de la qualité : boucles propres, style homogène, CC0 ; voir cahier § 5.2 |
+| 2026-12-12 | Images de 512 × 512, un cube par image, pieds à y = 384 | Choix du porteur de projet |
+| 2026-12-13 | Blender Animation produit les images, MapIso les affiche ; contrat PNG + JSON entre les deux | Indépendance des deux outils |
+| 2026-12-13 | Boîte de référence de 0,816 × le côté en hauteur, caméra à 30° | Seul moyen d'obtenir le losange 2:1 et un carré |
+| 2026-12-13 | Case de 1,65 m ; même échelle pour tous ; débordements signalés automatiquement | Marge de 40 px au-dessus de la tête, tailles cohérentes |
+| 2026-12-13 | Référence en 512, planches livrées en 256 et 128, 4 096 px maximum | Mémoire et limites des navigateurs |
+| 2026-12-13 | 12 images par seconde par défaut ; ombre en couche séparée | Fluidité suffisante en isométrie, poids réduit |
+| 2026-12-13 | Produit vendu : le moteur de jeu MapIso | Contenu livré avec le moteur : licence de redistribution obligatoire |
+| 2026-12-13 | Plateformes : web et Steam | Réponse du porteur de projet |
+| 2026-12-13 | Corps de base nu et lissé (entre les jambes, poitrine sans tétons) | Réponse du porteur de projet |
+| 2026-12-13 | Blender 5.3 | Version installée |
+| 2026-12-13 | Images actuelles temporaires, jamais livrées | Remplacées par les images de Blender Animation |
+
+## À faire
+
+- [x] Rédiger le cahier des charges v0.1 (`cahier-des-charges.md`)
+- [x] Valider le choix du personnage de base (MPFB 2)
+- [ ] Acheter la version « Source » de Quaternius UAL 1 et UAL 2
+- [x] Répondre aux questions ouvertes (cahier § 9)
+- [x] Préciser : poitrine de la femme lissée (oui)
+- [ ] Choisir le style au banc d'essai
+- [ ] Vérifier MPFB avec Blender 5.3 au banc d'essai
+- [ ] Choisir l'emballage pour Steam (Electron, Tauri…)
+- [ ] Retirer toutes les images temporaires avant toute sortie
+- [x] Créer un registre des licences (`docs/licences.md`)
+- [ ] Valider le cahier des charges
+- [x] Créer le projet et son dépôt git
+- [ ] Télécharger UAL 1 gratuit dans `sources/quaternius/`
+- [ ] Écrire le script du banc d'essai
