@@ -385,7 +385,89 @@ def _correct_rotations(curves, corrections):
                 point.handle_right.y = rotation[i]
 
 
-def smooth_skin_texture(body, folder, eyes=None, eyelid_lightening=0.0):
+def _even_tone(body, pixels, tone, evenness):
+    """Ramène les grandes plages de couleur de la peau vers une seule teinte.
+
+    Le calcul se fait sur la surface du corps et non dans l'image : la couleur
+    de chaque sommet est lissée de proche en proche le long du maillage, ce qui
+    passe sans marque par-dessus les coutures de la texture. L'écart entre cette
+    couleur lissée et la teinte voulue est ensuite retiré de l'image ; le grain
+    de la peau, lui, reste.
+    """
+    height, width = pixels.shape[:2]
+    mesh = body.data
+    uv_layer = mesh.uv_layers.active.data
+    count = len(mesh.vertices)
+
+    # Couleur moyenne autour de chaque sommet, lue dans une image réduite
+    step = 8
+    small = pixels[..., :3].reshape(height // step, step, width // step, step, 3).mean(axis=(1, 3))
+    colors = np.zeros((count, 3), dtype=np.float32)
+    for loop in mesh.loops:
+        uv = uv_layer[loop.index].uv
+        row = min(int(uv.y * height / step), small.shape[0] - 1)
+        column = min(int(uv.x * width / step), small.shape[1] - 1)
+        colors[loop.vertex_index] = small[row, column]
+
+    # Ce qui n'a pas la couleur de la peau (lèvres, intérieur de la bouche) ne
+    # compte pas et ne sera pas corrigé
+    skin = np.median(colors, axis=0)
+    weights = (np.abs(colors - skin).max(axis=1) < 0.4).astype(np.float32)
+    lips = {g.index for g in body.vertex_groups if g.name == "lips"}
+    for vertex in mesh.vertices:
+        if any(g.group in lips for g in vertex.groups):
+            weights[vertex.index] = 0.0
+
+    edges = np.array([e.vertices[:] for e in mesh.edges])
+    first, second = edges[:, 0], edges[:, 1]
+
+    def spread(values, passes):
+        # Moyenne répétée avec les voisins : un flou le long de la surface
+        for _ in range(passes):
+            total = values.copy()
+            np.add.at(total, first, values[second])
+            np.add.at(total, second, values[first])
+            values = total / (1.0 + neighbours)
+        return values
+
+    neighbours = np.zeros(count, dtype=np.float32)
+    np.add.at(neighbours, first, 1.0)
+    np.add.at(neighbours, second, 1.0)
+    neighbours = neighbours[:, None]
+    packed = spread(np.concatenate([colors * weights[:, None], weights[:, None]], axis=1), 30)
+    large = packed[:, :3] / np.maximum(packed[:, 3:], 1e-4)
+    strength = spread(weights[:, None].copy(), 3)
+    correction = (np.array(tone, dtype=np.float32) - large) * evenness * strength
+
+    # La correction de chaque sommet est peinte dans l'image, triangle par triangle
+    original = pixels[..., :3].copy()
+    mesh.calc_loop_triangles()
+    for triangle in mesh.loop_triangles:
+        points = np.array([(uv_layer[i].uv.x * width, uv_layer[i].uv.y * height) for i in triangle.loops])
+        low = np.clip(np.floor(points.min(axis=0)).astype(int) - 1, 0, (width - 1, height - 1))
+        high = np.clip(np.ceil(points.max(axis=0)).astype(int) + 1, 0, (width - 1, height - 1))
+        (ax, ay), (bx, by), (cx, cy) = points
+        area = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay)
+        if abs(area) < 1e-6:
+            continue
+        ys, xs = np.mgrid[low[1]:high[1] + 1, low[0]:high[0] + 1]
+        xs = xs + 0.5
+        ys = ys + 0.5
+        u = ((bx - xs) * (cy - ys) - (cx - xs) * (by - ys)) / area
+        v = ((cx - xs) * (ay - ys) - (ax - xs) * (cy - ys)) / area
+        w = 1.0 - u - v
+        # Petite marge : la correction déborde d'un point au-delà des coutures
+        inside = (u > -0.2) & (v > -0.2) & (w > -0.2)
+        if not inside.any():
+            continue
+        values = [correction[v_index] for v_index in triangle.vertices]
+        painted = u[..., None] * values[0] + v[..., None] * values[1] + w[..., None] * values[2]
+        region = pixels[low[1]:high[1] + 1, low[0]:high[0] + 1, :3]
+        target = original[low[1]:high[1] + 1, low[0]:high[0] + 1] + painted
+        region[inside] = target[inside]
+
+
+def smooth_skin_texture(body, folder, eyes=None, eyelid_lightening=0.0, tone=None, evenness=0.0):
     """Efface les tétons de la texture de peau : le corps est lissé (cahier des charges, § 4.3).
 
     Le relief, lui, est lissé par smooth_shape.
@@ -430,6 +512,12 @@ def smooth_skin_texture(body, folder, eyes=None, eyelid_lightening=0.0):
         weight = np.clip((radius - distance) / (radius * 0.35), 0.0, 1.0)[..., None] * strength
         pixels[..., :3] = pixels[..., :3] * (1 - weight) + color * weight
 
+    # Teint uniforme : les grandes plages de couleur (genoux rouges, visage pâle,
+    # ombre du crâne) sont ramenées vers la teinte voulue ; le grain de la peau,
+    # lui, est gardé. Les lèvres ne sont pas touchées.
+    if tone is not None and evenness > 0.0:
+        _even_tone(body, pixels, tone, evenness)
+
     # Les tétons : une zone de chaque côté du milieu de la texture
     nipples = zone_points(("nipple", "nippleTip"))
     if len(nipples):
@@ -458,7 +546,7 @@ def smooth_skin_texture(body, folder, eyes=None, eyelid_lightening=0.0):
 
     Path(folder).mkdir(parents=True, exist_ok=True)
     smoothed = bpy.data.images.new(f"{body.name}_skin", width, height, alpha=True)
-    smoothed.pixels.foreach_set(pixels.ravel())
+    smoothed.pixels.foreach_set(np.clip(pixels, 0.0, 1.0).ravel())
     smoothed.filepath_raw = str(Path(folder) / f"{body.name}_skin.png")
     smoothed.file_format = "PNG"
     smoothed.save()

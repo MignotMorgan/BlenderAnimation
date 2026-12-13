@@ -1,5 +1,5 @@
 {
-  "comment": "skin, eyebrows and eyelashes are folder names in the MakeHuman system assets pack; eyeColor is a file of eyes/materials (blue, brown, green, grey, ice...); targets are MPFB detail targets (name: strength 0..1); eyebrowColor and hairColor are red, green, blue from 0 to 1; eyelidLightening (0..1) brings the skin around the eyes closer to the surrounding skin",
+  "comment": "skin, eyebrows and eyelashes are folder names in the MakeHuman system assets pack; eyeColor is a file of eyes/materials (blue, brown, green, grey, ice...); targets are MPFB detail targets (name: strength 0..1); eyebrowColor and hairColor are red, green, blue from 0 to 1; eyelidLightening (0..1) brings the skin around the eyes closer to the surrounding skin; skinTone (red, green, blue) with skinEvenness (0..1) pulls the large colour patches of the skin texture toward one tone",
   "characters": {
     "homme": {
       "heightMeters": 1.8,
@@ -11,7 +11,12 @@
         "proportions": 0.5,
         "height": 0.5,
         "cupsize": 0.5,
-        "firmness": 0.5
+        "firmness": 0.5,
+        "race": {
+          "caucasian": 1.0,
+          "asian": 0.0,
+          "african": 0.0
+        }
       },
       "targets": {
         "torso-muscle-pectoral-incr": 0.5,
@@ -26,11 +31,31 @@
         "r-upperarm-muscle-incr": 0.5,
         "r-lowerarm-muscle-incr": 0.3,
         "r-upperleg-muscle-incr": 0.4,
-        "r-lowerleg-muscle-incr": 0.3
+        "r-lowerleg-muscle-incr": 0.3,
+        "head-scale-horiz-decr": 0.15,
+        "head-scale-vert-incr": 0.15,
+        "chin-prominent-incr": 0.3,
+        "chin-width-incr": 0.2,
+        "nose-scale-horiz-decr": 0.2,
+        "l-cheek-bones-incr": 0.4,
+        "r-cheek-bones-incr": 0.4
       },
       "skin": "young_caucasian_male",
       "eyebrows": "eyebrow001",
-      "eyelashes": "eyelashes01"
+      "eyelashes": "eyelashes01",
+      "skinTone": [
+        0.9,
+        0.73,
+        0.63
+      ],
+      "skinEvenness": 0.85,
+      "eyeColor": "blue",
+      "eyebrowColor": [
+        0.82,
+        0.68,
+        0.46
+      ],
+      "eyelidLightening": 0.5
     },
     "femme": {
       "heightMeters": 1.7,
@@ -80,7 +105,13 @@
         0.76,
         0.52
       ],
-      "eyelidLightening": 0.6
+      "eyelidLightening": 0.6,
+      "skinTone": [
+        0.9,
+        0.73,
+        0.63
+      ],
+      "skinEvenness": 0.85
     }
   }
 }
