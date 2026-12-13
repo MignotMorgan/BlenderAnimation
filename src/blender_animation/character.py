@@ -211,6 +211,11 @@ def bind(body, skeleton):
     # Garde le volume des articulations pliées : sans cela, l'arrière du
     # genou et le coude s'écrasent en un pli sombre
     modifier.use_deform_preserve_volume = True
+    # Lisse les plis que la peau forme en se pliant (arrière du genou, aine)
+    smooth = body.modifiers.new("CorrectiveSmooth", "CORRECTIVE_SMOOTH")
+    smooth.factor = 0.6
+    smooth.iterations = 8
+    smooth.use_only_smooth = False
 
 
 def action_fcurves(action):
