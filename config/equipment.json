@@ -1,5 +1,5 @@
 {
-  "comment": "equipment pieces (spec section 8). family: fitted, garment, overcoat, hair, headgear, held. A fitted piece is cut out of the body itself; each cut removes what lies beyond a bone's joint (offsetMeters moves the cut further along the limb). neckline opens a V on the front (widthMeters at the collar, depthMeters from the collar to the tip). variants holds per-character overrides",
+  "comment": "equipment pieces (spec section 8). family: fitted, garment, overcoat, hair, headgear, held. A fitted piece is cut out of the body itself; each cut removes what lies beyond a bone's joint (offsetMeters moves the cut further along the limb). neckline opens the front (shape: v or round; widthMeters at the collar, depthMeters from the collar to the lowest point). variants holds per-character overrides",
   "pieces": {
     "tenue_ajustee": {
       "family": "fitted",
@@ -32,8 +32,9 @@
       "variants": {
         "femme": {
           "neckline": {
+            "shape": "round",
             "widthMeters": 0.2,
-            "depthMeters": 0.21
+            "depthMeters": 0.19
           }
         }
       }

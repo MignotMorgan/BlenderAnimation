@@ -1,5 +1,7 @@
 """Equipment pieces worn by a character (spec section 8)."""
 
+import math
+
 import bmesh
 import bpy
 from mathutils import Vector
@@ -33,11 +35,12 @@ def _descendants(bone):
 
 
 def _cut_neckline(mesh, skeleton, definition):
-    """Ouvre un décolleté en V sur le devant de la pièce, à partir du col.
+    """Ouvre un décolleté sur le devant de la pièce, à partir du col.
 
-    « widthMeters » est la largeur du V à la hauteur du col, « depthMeters »
-    la distance entre le col et la pointe du V. Seules les faces tournées
-    vers l'avant sont retirées : le dos reste fermé.
+    « widthMeters » est la largeur de l'ouverture à la hauteur du col,
+    « depthMeters » la distance entre le col et le point le plus bas.
+    « shape » vaut « v » (pointe) ou « round » (arrondi). Seules les faces
+    tournées vers l'avant sont retirées : le dos reste fermé.
     """
     neckline = definition["neckline"]
     half_width = neckline["widthMeters"] / 2.0
@@ -46,24 +49,41 @@ def _cut_neckline(mesh, skeleton, definition):
     # L'avant du personnage : la direction de la pointe des pieds
     toes = skeleton.data.bones["ball_l"].head_local - skeleton.data.bones["foot_l"].head_local
     front = Vector((0.0, 1.0 if toes.y > 0.0 else -1.0, 0.0))
-    apex = Vector((0.0, neck.head_local.y, neck.head_local.z - depth))
+    top = neck.head_local.z
+
+    # Contour de l'ouverture, vu de face (x, z), ouvert vers le haut
+    if neckline.get("shape", "v") == "round":
+        steps = 12
+        angles = [math.pi * step / steps for step in range(steps + 1)]
+        outline = [(-half_width, top + depth)]
+        outline += [(-half_width * math.cos(angle), top - depth * math.sin(angle)) for angle in angles]
+        outline += [(half_width, top + depth)]
+    else:
+        outline = [(-half_width, top), (0.0, top - depth), (half_width, top)]
+    # Un plan par segment du contour : il contient le segment et l'axe avant-arrière
+    planes = []
+    for (x1, z1), (x2, z2) in zip(outline, outline[1:]):
+        point = Vector((x1, neck.head_local.y, z1))
+        planes.append((point, Vector((x2 - x1, 0.0, z2 - z1)).cross(front).normalized()))
+    center = Vector((0.0, neck.head_local.y, top - depth / 2.0))
 
     def in_front(face):
-        center = face.calc_center_median()
-        return face.normal.dot(front) > 0.0 and center.z > apex.z - 0.02 and abs(center.x) < half_width * 2.0
+        middle = face.calc_center_median()
+        return face.normal.dot(front) > 0.0 and middle.z > top - depth - 0.02 \
+            and abs(middle.x) < half_width * 2.0
 
-    for side in (-1.0, 1.0):
-        # Un plan par bord du V : il contient la pointe, le bord et l'axe avant-arrière
-        edge = Vector((side * half_width, 0.0, depth))
+    for point, normal in planes:
         faces = [face for face in mesh.faces if in_front(face)]
-        geometry = faces + list({e for face in faces for e in face.edges}) \
+        geometry = faces + list({edge for face in faces for edge in face.edges}) \
             + list({vertex for face in faces for vertex in face.verts})
-        bmesh.ops.bisect_plane(mesh, geom=geometry, plane_co=apex, plane_no=edge.cross(front), dist=1e-5)
+        bmesh.ops.bisect_plane(mesh, geom=geometry, plane_co=point, plane_no=normal, dist=1e-5)
 
     def inside(face):
-        center = face.calc_center_median()
-        return in_front(face) and center.z > apex.z \
-            and abs(center.x) < half_width * (center.z - apex.z) / depth
+        # L'ouverture est convexe : un point est dedans s'il est du même côté
+        # que le centre pour tous les plans
+        middle = face.calc_center_median()
+        return in_front(face) and all(
+            (middle - point).dot(normal) * (center - point).dot(normal) > 0.0 for point, normal in planes)
 
     bmesh.ops.delete(mesh, geom=[face for face in mesh.faces if inside(face)], context="FACES")
 
