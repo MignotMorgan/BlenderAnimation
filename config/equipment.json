@@ -32,8 +32,8 @@
       "variants": {
         "femme": {
           "neckline": {
-            "widthMeters": 0.13,
-            "depthMeters": 0.17
+            "widthMeters": 0.2,
+            "depthMeters": 0.21
           }
         }
       }
