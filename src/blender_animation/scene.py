@@ -172,14 +172,15 @@ def set_direction(rig, index, count):
 def set_layer(scene, layer, meshes, shadow_catcher, ambient_strength=AMBIENT_STRENGTH):
     """Prépare la scène pour une couche.
 
-    "shadow" : l'ombre du corps seule. "body" : le corps nu. Toute autre couche
+    "shadow" : l'ombre du corps seule. "shadow_<pièce>" : l'ombre du corps
+    portant cette pièce (vêtement, pardessus). "body" : le corps nu. Toute autre couche
     est une pièce d'équipement (voir equipment.layer_names) : elle est rendue
     seule, le corps servant de cache. Il est invisible, mais il masque ce qui
     passe derrière lui : une main nue devant le torse découpe ainsi la pièce.
     Pour une image « derrière » (_back), le corps ne masque rien : la pièce
     est rendue entière, et MapIso dessine le corps par-dessus.
     """
-    is_shadow = layer == "shadow"
+    is_shadow = layer.startswith("shadow")
     is_back = layer.endswith("_back")
     shadow_catcher.hide_render = not is_shadow
     # Pour l'ombre, seul le soleil éclaire : la lumière d'ambiance laisserait
@@ -191,7 +192,10 @@ def set_layer(scene, layer, meshes, shadow_catcher, ambient_strength=AMBIENT_STR
                if equipment.is_equipment(mesh) and layer in equipment.layer_names(mesh)}
     for mesh in meshes:
         if equipment.is_equipment(mesh):
-            mesh.hide_render = layer not in equipment.layer_names(mesh)
+            # Dans sa couche d'ombre, la pièce est invisible mais projette son ombre
+            casts = layer == equipment.shadow_layer(mesh)
+            mesh.hide_render = not casts and layer not in equipment.layer_names(mesh)
+            mesh.visible_camera = not casts
             continue
         for modifier in mesh.modifiers:
             if modifier.type == "MASK":
@@ -199,7 +203,7 @@ def set_layer(scene, layer, meshes, shadow_catcher, ambient_strength=AMBIENT_STR
         # Pour l'ombre et les images « derrière » : invisible pour la caméra,
         # mais projette toujours son ombre
         mesh.visible_camera = not (is_shadow or is_back)
-        mesh.is_holdout = layer not in ("shadow", "body") and not is_back
+        mesh.is_holdout = not is_shadow and layer != "body" and not is_back
 
 
 def ordered_layers(meshes, shadow=True):
@@ -217,6 +221,10 @@ def ordered_layers(meshes, shadow=True):
             back.append((back_order.index(family), names[0]))
         front.append((front_order.index(family), names[-1]))
     layers = ["shadow"] if shadow else []
+    if shadow:
+        # Une ombre par pièce qui change la silhouette ; MapIso affiche celle
+        # de la couche la plus extérieure portée (cahier des charges, § 8.4)
+        layers += [equipment.shadow_layer(mesh) for mesh in pieces if equipment.shadow_layer(mesh)]
     layers += [name for _, name in sorted(back)]
     layers.append("body")
     layers += [name for _, name in sorted(front)]

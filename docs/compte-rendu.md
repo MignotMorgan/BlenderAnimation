@@ -12,6 +12,8 @@ Phase : **personnages de base** (cahier § 10, jalon 3). L'homme et la femme son
 
 ### 2026-12-13
 
+- **Ombre du vêtement et enveloppe maximale.** Chaque vêtement a maintenant sa couche d'ombre (`shadow_garment_…`), en plus de l'ombre du corps nu. Le contrôle de l'enveloppe maximale est écrit : au rendu, l'écart entre le vêtement et le corps est mesuré sur plusieurs images. Mesures de la marche : jupe 12,0 cm, veste 7,8 cm, chaussures 5,4 cm, bottes 3,7 cm. Marges fixées à 13 cm, et 6 cm aux mains et aux pieds (provisoires, à confirmer par le porteur de projet).
+
 - **Premier vêtement** (famille vêtement) : veste, chemise, jean et chaussures pour l'homme ; chemisier, jupe et bottes pour la femme. Habits du pack MakeHuman choisis par le porteur de projet sur aperçu, posés sans retouche ; l'habit et ses chaussures forment une seule pièce. Problème rencontré : la peau traverse ces habits par endroits, ce qui trouait la couche du vêtement. Solution : au rendu d'un vêtement, la partie du corps qu'il recouvre ne sert plus de cache (`mark_covered`) ; seuls les mains, la tête et le reste du corps découvert le masquent encore. Reste à faire pour cette famille : l'ombre propre du vêtement et le contrôle de l'enveloppe maximale.
 
 - **Cheveux de l'homme** : coupe courte ébouriffée (`short01`), choisie par le porteur de projet sur un aperçu des quatre coupes courtes du pack. Une seule image.
@@ -116,7 +118,7 @@ Phase : **personnages de base** (cahier § 10, jalon 3). L'homme et la femme son
 - [x] Corriger les épaules et le pli du genou
 - [x] Ajouter le visage (yeux, sourcils, cils, dents, langue) et une texture de peau (pack « system assets » de MakeHuman, CC0)
 - [x] Définir le système d'équipement (cahier § 8)
-- [ ] Fixer la marge de l'enveloppe maximale et faire un essai avec une première pièce
+- [x] Fixer la marge de l'enveloppe maximale et faire un essai avec une première pièce (13 cm et 6 cm, 13/12/2026)
 - [ ] Écrire le rendu des couches d'équipement (cache, deux images, ombre) et le contrôle des enveloppes
 - [ ] Trouver des animations à deux mains et avec bouclier (vérifier les versions complètes de Quaternius UAL)
 - [ ] Trouver ou modeler un pardessus sous licence libre (le pack MakeHuman n'en a pas)

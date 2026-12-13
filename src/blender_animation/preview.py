@@ -38,7 +38,9 @@ for (const layer of animation.layers) {
     const label = document.createElement("label");
     const box = document.createElement("input");
     box.type = "checkbox";
-    box.checked = true;
+    // Plusieurs ombres existent (corps nu, corps habillé) : seule la dernière est cochée
+    const shadows = animation.layers.filter(name => name.startsWith("shadow"));
+    box.checked = !layer.startsWith("shadow") || layer === shadows[shadows.length - 1];
     label.append(box, " " + (layerNames[layer] || layer));
     document.getElementById("layers").append(label);
     layerBoxes[layer] = box;

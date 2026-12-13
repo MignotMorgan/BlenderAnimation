@@ -220,10 +220,10 @@ Règles communes :
 Ce sont elles qui garantissent qu'une pièce va avec n'importe quelle autre.
 
 - **Enveloppe du corps** : le corps lui-même. Le juste-au-corps s'y colle.
-- **Enveloppe maximale** : le corps gonflé d'une marge (valeur à fixer au premier essai, plus faible aux mains et aux pieds). Le vêtement n'a **pas de volume imposé**, mais il doit rester à l'intérieur ; le pardessus est construit dessus. Un pardessus garde donc la même ampleur quel que soit le vêtement porté dessous.
+- **Enveloppe maximale** : le corps gonflé d'une marge de **13 cm**, réduite à **6 cm aux mains et aux pieds** (valeurs fixées au premier essai, le 13/12/2026, sur la jupe et la veste du pack ; réglables dans `config/equipment.json`, clé `envelopes`). Le vêtement n'a **pas de volume imposé**, mais il doit rester à l'intérieur ; le pardessus est construit dessus. Un pardessus garde donc la même ampleur quel que soit le vêtement porté dessous.
 - **Enveloppe des cheveux** : volume maximum des cheveux sur le crâne. Toute chevelure reste dedans à cet endroit ; tout couvre-chef est construit dessus. Le couvre-chef n'a donc aucun mode particulier : il se dessine par-dessus les cheveux, et ce qui dépasse en dessous reste visible.
 
-Un contrôle automatique signalera toute pièce qui sort de son enveloppe, sur plusieurs images des animations, comme le fait déjà le contrôle de débordement du cadre (§ 6.4).
+Un contrôle automatique signale tout vêtement qui sort de l'enveloppe maximale, sur plusieurs images de l'animation rendue, comme le fait le contrôle de débordement du cadre (§ 6.4). Le résultat est écrit dans le fichier JSON de l'animation (`envelope`). Le contrôle de l'enveloppe des cheveux reste à écrire.
 
 ### 8.3 Images et ordre d'empilement
 
@@ -246,7 +246,7 @@ Ordre, du dessous vers le dessus :
 ### 8.4 Rendu
 
 - **Cache** : chaque pièce est rendue avec ce qui peut passer devant elle rendu invisible mais masquant (§ 6.1). Pour le juste-au-corps et le vêtement, c'est le corps. Pour l'image « devant » du pardessus et des cheveux, c'est le corps à l'enveloppe maximale.
-- **Ombre** : le vêtement et le pardessus produisent chacun leur ombre. MapIso affiche l'ombre de la couche la plus extérieure portée.
+- **Ombre** : le vêtement et le pardessus produisent chacun leur ombre. MapIso affiche l'ombre de la couche la plus extérieure portée. La couche `shadow` est l'ombre du corps nu ; chaque vêtement ou pardessus ajoute une couche `shadow_<couche de la pièce>` (par exemple `shadow_garment_veste`), placée avec les ombres au début de la liste des couches.
 - **Coût** : chaque pièce est rendue pour deux personnages, chaque animation et 8 directions. Le rendu se fera sur la carte graphique.
 
 Limites connues, acceptées : des cheveux longs vus de profil paraîtront un peu enfoncés dans un vêtement très épais ; une chevelure très volumineuse devra être réduite pour tenir dans l'enveloppe des cheveux.

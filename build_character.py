@@ -46,7 +46,8 @@ def main():
     scene.render.fps = 30
 
     # Les pièces tirées du pack (chevelures, vêtements) sont posées avec le visage
-    definitions = json.loads(Path(arguments.equipment).read_text(encoding="utf-8"))["pieces"]
+    equipment_config = json.loads(Path(arguments.equipment).read_text(encoding="utf-8"))
+    definitions = equipment_config["pieces"]
     pieces = {}
     for name, piece in definitions.items():
         piece = equipment.for_character(piece, arguments.character)
@@ -74,6 +75,9 @@ def main():
     character.adapt_actions(pelvis_after / pelvis_before, corrections)
 
     body.name = arguments.character
+    # Les marges de l'enveloppe maximale voyagent avec le personnage : le rendu les contrôle
+    body[equipment.ENVELOPE] = equipment_config["envelopes"]["maximumMeters"]
+    body[equipment.ENVELOPE_ENDS] = equipment_config["envelopes"]["extremitiesMeters"]
     folder = Path(arguments.output)
     character.smooth_skin_texture(body, folder / "textures", eyes=parts[0],
                                     eyelid_lightening=definition.get("eyelidLightening", 0.0),

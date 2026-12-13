@@ -17,7 +17,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 import bpy  # noqa: E402
 
-from blender_animation import preview, scene as scene_setup, sheets  # noqa: E402
+from blender_animation import equipment, preview, scene as scene_setup, sheets  # noqa: E402
 from blender_animation.sprite_format import SpriteFormat  # noqa: E402
 
 
@@ -76,6 +76,40 @@ def render_frames(scene, sprite_format, rig, meshes, shadow_catcher, times, laye
     return paths
 
 
+def check_envelope(scene, meshes, times, samples=4):
+    """Contrôle que les vêtements restent dans l'enveloppe maximale (cahier des charges, § 8.2).
+
+    Mesure, sur quelques images de l'animation, le plus grand écart entre
+    chaque vêtement et le corps. Renvoie un résultat par pièce.
+    """
+    body = next((mesh for mesh in meshes if equipment.ENVELOPE in mesh and not equipment.is_equipment(mesh)), None)
+    garments = [mesh for mesh in meshes if equipment.is_equipment(mesh) and mesh[equipment.FAMILY] == "garment"]
+    if body is None or not garments:
+        return {}
+    limit, limit_ends = body[equipment.ENVELOPE], body[equipment.ENVELOPE_ENDS]
+    widest = {mesh: [0.0, 0.0] for mesh in garments}
+    for frame in times[::max(1, len(times) // samples)]:
+        whole = int(frame)
+        scene.frame_set(whole, subframe=frame - whole)
+        depsgraph = bpy.context.evaluated_depsgraph_get()
+        posed_body = body.evaluated_get(depsgraph)
+        body_mesh = posed_body.to_mesh()
+        for mesh in garments:
+            posed = mesh.evaluated_get(depsgraph)
+            elsewhere, ends = equipment.envelope_distances(body_mesh, mesh, posed.to_mesh())
+            posed.to_mesh_clear()
+            widest[mesh] = [max(widest[mesh][0], elsewhere), max(widest[mesh][1], ends)]
+        posed_body.to_mesh_clear()
+    return {
+        equipment.layer_name(mesh): {
+            "maxMeters": round(elsewhere, 3), "limitMeters": limit,
+            "maxExtremitiesMeters": round(ends, 3), "limitExtremitiesMeters": limit_ends,
+            "inside": elsewhere <= limit and ends <= limit_ends,
+        }
+        for mesh, (elsewhere, ends) in widest.items()
+    }
+
+
 def main():
     arguments = parse_arguments()
     sprite_format = SpriteFormat.load(arguments.config) if arguments.config else SpriteFormat.load()
@@ -113,7 +147,7 @@ def main():
     overflow = {}
     for layer in layers:
         frames[layer] = [[sheets.load_frame(path) for path in row] for row in paths[layer]]
-        if layer == "shadow":
+        if layer.startswith("shadow"):
             for row in frames[layer]:
                 for frame in row:
                     sheets.clean_shadow(frame, sprite_format.shadow_opacity)
@@ -124,6 +158,11 @@ def main():
                 if edges:
                     found.append({"direction": direction, "frame": index, "edges": edges})
         overflow[layer] = found
+
+    envelope = check_envelope(scene, meshes, times)
+    for name, result in envelope.items():
+        if not result["inside"]:
+            print(f"WARNING: {name} leaves the maximum envelope: {result}")
 
     prefix = f"{arguments.character}_{arguments.animation}"
     sizes = {}
@@ -151,6 +190,7 @@ def main():
         "layers": layers,
         "sizes": sizes,
         "overflow": overflow,
+        "envelope": envelope,
         "source": {"file": Path(arguments.source).name, "license": arguments.license},
     }
     (folder / f"{prefix}.json").write_text(json.dumps(description, indent=2), encoding="utf-8")

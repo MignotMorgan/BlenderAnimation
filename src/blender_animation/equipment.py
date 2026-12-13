@@ -10,6 +10,8 @@ from mathutils.bvhtree import BVHTree
 FAMILY = "ba_family"
 PIECE = "ba_piece"
 IMAGES = "ba_images"
+ENVELOPE = "ba_max_envelope"
+ENVELOPE_ENDS = "ba_max_envelope_ends"
 
 
 def is_equipment(obj):
@@ -32,6 +34,13 @@ def layer_names(obj):
     if obj.get(IMAGES, 1) == 2:
         return [f"{name}_back", f"{name}_front"]
     return [name]
+
+
+def shadow_layer(obj):
+    """Couche d'ombre d'une pièce qui change la silhouette, ou None pour les autres."""
+    if obj[FAMILY] in ("garment", "overcoat"):
+        return f"shadow_{layer_name(obj)}"
+    return None
 
 
 def tag(obj, name, definition):
@@ -123,6 +132,13 @@ def create_fitted(body, name, definition):
     piece = body.copy()
     piece.data = body.data.copy()
     piece.name = f"{body.name}_{name}"
+    # La copie ne garde pas ce qui n'appartient qu'au corps : masques des
+    # vêtements, marges de l'enveloppe
+    for modifier in [m for m in piece.modifiers if m.type == "MASK"]:
+        piece.modifiers.remove(modifier)
+    for key in (ENVELOPE, ENVELOPE_ENDS):
+        if key in piece:
+            del piece[key]
     for collection in body.users_collection:
         collection.objects.link(piece)
     groups = {group.name: group.index for group in piece.vertex_groups}
@@ -201,6 +217,31 @@ def mark_covered(body, piece, reach=0.08):
     mask.invert_vertex_group = True
     mask.show_render = False
     mask.show_viewport = False
+
+
+EXTREMITIES = ("hand", "foot", "ball", "thumb", "index", "middle", "ring", "pinky")
+
+
+def envelope_distances(body_mesh, piece, piece_mesh):
+    """Plus grand écart entre une pièce et le corps, en mètres : (ailleurs, mains et pieds).
+
+    body_mesh et piece_mesh sont les maillages dans la pose à contrôler. Les
+    sommets de la pièce attachés aux mains et aux pieds sont comptés à part :
+    leur marge est plus faible (cahier des charges, § 8.2).
+    """
+    skin = bmesh.new()
+    skin.from_mesh(body_mesh)
+    surface = BVHTree.FromBMesh(skin)
+    ends = {group.index for group in piece.vertex_groups if group.name.startswith(EXTREMITIES)}
+    widest = [0.0, 0.0]
+    for vertex in piece_mesh.vertices:
+        weights = {element.group: element.weight for element in vertex.groups}
+        total = sum(weights.values())
+        at_end = total > 0.0 and sum(weight for group, weight in weights.items() if group in ends) > total / 2.0
+        distance = surface.find_nearest(vertex.co)[3]
+        widest[at_end] = max(widest[at_end], distance)
+    skin.free()
+    return widest[0], widest[1]
 
 
 def for_character(definition, character):
