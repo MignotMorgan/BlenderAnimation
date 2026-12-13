@@ -13,6 +13,7 @@ Phase : **personnages de base** (cahier § 10, jalon 3). L'homme et la femme son
 ### 2026-12-13
 
 - **Premier couvre-chef** : le chapeau de feutre du pack MakeHuman, pour l'homme et la femme, sans retouche. Il est dessiné par-dessus les cheveux, sans mode particulier, comme décidé. En 3D les cheveux traversent le chapeau, mais cela ne se voit pas dans les planches puisque sa couche est au-dessus. Le chapeau n'est pas encore agrandi à l'enveloppe des cheveux (non chiffrée).
+- **Premier pardessus** : la robe de moine du pack communautaire MakeHuman `suits02` (auteur Donitz, CC0), pour l'homme et la femme, sans retouche. Le modèle `Cape.blend` trouvé sur CGTrader est écarté (licence non vérifiée, décision du porteur de projet : rester en CC0). La capuche choisie est la version rabattue sur les épaules : la version portée cachait le visage et les cheveux étaient dessinés par-dessus. La pièce est rendue en deux images (derrière et devant) avec sa couche d'ombre ; une clé `pack` dans `equipment.json` indique le dossier du pack. Essai de marche (sud et nord) : la robe recouvre la veste et la jupe, aucun débordement du cadre.
 
 - **Ombre du vêtement et enveloppe maximale.** Chaque vêtement a maintenant sa couche d'ombre (`shadow_garment_…`), en plus de l'ombre du corps nu. Le contrôle de l'enveloppe maximale est écrit : au rendu, l'écart entre le vêtement et le corps est mesuré sur plusieurs images. Mesures de la marche : jupe 12,0 cm, veste 7,8 cm, chaussures 5,4 cm, bottes 3,7 cm. Marges fixées à 13 cm, et 6 cm aux mains et aux pieds (provisoires, à confirmer par le porteur de projet).
 
@@ -123,6 +124,6 @@ Phase : **personnages de base** (cahier § 10, jalon 3). L'homme et la femme son
 - [x] Fixer la marge de l'enveloppe maximale et faire un essai avec une première pièce (13 cm et 6 cm, 13/12/2026)
 - [ ] Écrire le rendu des couches d'équipement (cache, deux images, ombre) et le contrôle des enveloppes
 - [ ] Trouver des animations à deux mains et avec bouclier (vérifier les versions complètes de Quaternius UAL)
-- [ ] Trouver ou modeler un pardessus sous licence libre (le pack MakeHuman n'en a pas)
+- [x] Trouver un pardessus sous licence libre (robe de moine du pack communautaire MakeHuman `suits02`, CC0, 13/12/2026)
 - [x] Vérifier Blender 5.3 et la carte graphique sur le PC (fait avec `render_walk.bat`, 13/12/2026)
 - [ ] Valider la tenue ajustée (couleur, hauteur du col) et choisir la pièce suivante

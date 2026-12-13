@@ -303,6 +303,7 @@ Avec un objet dans chaque main, les rangs 5 et 13 contiennent deux images chacun
 | 4 | 13/12/2026 | Vêtement | Veste, chemise, jean et chaussures (homme) | Tenue `male_casualsuit05` et chaussures `shoes01` du pack MakeHuman (CC0), réunies en une seule pièce, sans retouche. Couche `garment_veste`. | Posée, essai de marche fait (13/12/2026), à valider |
 | 5 | 13/12/2026 | Vêtement | Chemisier, jupe et bottes (femme) | Tenue `female_elegantsuit01` et bottes `shoes03` du pack MakeHuman (CC0), réunies en une seule pièce, sans retouche. Couche `garment_chemisier_jupe`. | Posée, essai de marche fait (13/12/2026), à valider |
 | 6 | 13/12/2026 | Couvre-chef | Chapeau de feutre (homme et femme) | Chapeau `fedora01` du pack MakeHuman (CC0), sans retouche. Dessiné par-dessus les cheveux ; ce qui dépasse sous le bord reste visible. Couche `headgear_chapeau`. | Posé, essai de marche fait (13/12/2026), à valider |
+| 7 | 13/12/2026 | Pardessus | Robe de moine, capuche rabattue sur les épaules (homme et femme) | Robe `donitz_monk_robe` et capuche `donitz_monk_robe_hood_off` du pack communautaire MakeHuman `suits02` (auteur Donitz, CC0), réunies en une seule pièce, sans retouche. Deux images : `overcoat_robe_moine_back` et `overcoat_robe_moine_front`, ombre `shadow_overcoat_robe_moine`. La robe vient d'un pack : elle n'est pas construite sur l'enveloppe maximale de 13 cm, elle recouvre les vêtements essayés mais cela reste à contrôler pour chaque nouveau vêtement. | Posée, essai de marche fait (13/12/2026), à valider |
 
 ## 9. Questions ouvertes
 

@@ -29,7 +29,12 @@ TRANSLATED_BONES = ("root", "pelvis")
 
 
 # Famille d'une pièce -> dossier du pack et type MPFB
-ASSET_FOLDERS = {"hair": ("hair", "Hair"), "garment": ("clothes", "Clothes"), "headgear": ("clothes", "Clothes")}
+ASSET_FOLDERS = {
+    "hair": ("hair", "Hair"),
+    "garment": ("clothes", "Clothes"),
+    "overcoat": ("clothes", "Clothes"),
+    "headgear": ("clothes", "Clothes"),
+}
 
 
 def mpfb_module(name):
@@ -82,7 +87,9 @@ def create_body(definition, assets, pieces=None):
         folder, kind = ASSET_FOLDERS[piece["family"]]
         objects = []
         for asset in piece["assets"]:
-            path = Path(assets) / folder / asset / f"{asset}.mhclo"
+            # « pack » : un autre pack MakeHuman, rangé à côté du pack système
+            root = Path(assets).parent / piece["pack"] if "pack" in piece else Path(assets)
+            path = root / folder / asset / f"{asset}.mhclo"
             objects.append(human_service.add_mhclo_asset(str(path), body, asset_type=kind, subdiv_levels=0))
             if piece.get("color"):
                 tint_texture(objects[-1], piece["color"])

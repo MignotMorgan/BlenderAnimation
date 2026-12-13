@@ -224,7 +224,9 @@ def ordered_layers(meshes, shadow=True):
     if shadow:
         # Une ombre par pièce qui change la silhouette ; MapIso affiche celle
         # de la couche la plus extérieure portée (cahier des charges, § 8.4)
-        layers += [equipment.shadow_layer(mesh) for mesh in pieces if equipment.shadow_layer(mesh)]
+        casting = sorted((mesh for mesh in pieces if equipment.shadow_layer(mesh)),
+                         key=lambda mesh: front_order.index(mesh[equipment.FAMILY]))
+        layers += [equipment.shadow_layer(mesh) for mesh in casting]
     layers += [name for _, name in sorted(back)]
     layers.append("body")
     layers += [name for _, name in sorted(front)]
