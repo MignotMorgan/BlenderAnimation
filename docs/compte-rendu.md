@@ -11,6 +11,7 @@ Phase : **personnages de base** (cahier § 10, jalon 3). L'homme et la femme son
 ## Journal d'évolution
 
 ### 2026-12-13
+- **Outils et armes décidés** (cahier v0.9, § 8.5). Une seule famille, l'objet tenu : prise à une main, à deux mains, ou un objet dans chaque main ; fixé à l'os de la main ; visible rangé sur le personnage (hanche ou dos) quand il n'est pas en main ; deux images derrière et devant ; treize couches au plus. Les animations à deux mains et avec bouclier restent à trouver.
 - **Système d'équipement décidé** (cahier v0.8, § 8). Cinq familles : juste-au-corps, vêtement, pardessus, chevelure, couvre-chef. Pièces uniques, rendues seules et empilées par MapIso ; deux enveloppes de volume (corps et maximum) plus une pour les cheveux ; deux images (derrière et devant) pour le pardessus et les cheveux longs ; neuf couches au plus. Rien n'est encore codé ni rendu : prochaine étape, un essai avec une pièce.
 - **Personnages validés par le porteur de projet** (morphologie, visages nordiques, teint). Marche rendue de nouveau pour l'homme et la femme (8 directions, corps et ombre, aucun débordement) ; personnages, planches et portraits copiés dans `C:\\Projets\\BlenderAnimation`. Prochaine étape : l'équipement, pas à pas (cahier § 8), en commençant sans doute par les cheveux.
 - **Teint uniformisé et visage nordique de l'homme** (demande du porteur de projet : couleur des corps mauvaise, genoux trop rouges). Nouveaux réglages `skinTone` et `skinEvenness` : les plages de couleur de la texture (genoux rouges, visage pâle, ombre du crâne) sont ramenées vers une même teinte pour l'homme et la femme, le grain de la peau est gardé, les lèvres ne sont pas touchées. Le calcul se fait le long de la surface du corps et non dans l'image : un premier essai dans l'image laissait une couture visible dans le dos, parce que des zones voisines dans la texture ne le sont pas sur le corps. Homme : type caucasien seul, visage un peu allongé, pommettes et menton marqués, yeux bleus, sourcils blonds.
@@ -77,6 +78,7 @@ Phase : **personnages de base** (cahier § 10, jalon 3). L'homme et la femme son
 | 2026-12-13 | Le vêtement a un volume libre sous un maximum ; le pardessus est construit sur ce maximum | Le vêtement ne dépasse jamais du pardessus, qui est rendu une seule fois |
 | 2026-12-13 | Pardessus et cheveux longs en deux images, derrière et devant | Proposition du porteur de projet : règle le recouvrement des bras et permet capes et cheveux longs |
 | 2026-12-13 | Couvre-chef sans mode : construit sur le volume maximum des cheveux | Plus simple, un seul rendu par chevelure |
+| 2026-12-13 | Outils et armes : une famille « objet tenu », trois prises (une main, deux mains, une dans chaque main), objet visible rangé sur le personnage | Réponses du porteur de projet |
 | 2026-12-13 | Les autres animations ne sont pas rendues pour l'instant | Demande du porteur de projet |
 | 2026-12-13 | Le corps MPFB n'est jamais déformé à la construction : le squelette Quaternius prend sa pose de repos (bras, mains, jambes), et les animations sont corrigées d'autant | Déformer le corps abîmait les épaules ; ses poids sont faits pour sa propre pose |
 | 2026-12-13 | Armature avec conservation du volume, suivie d'un lissage correctif | Évite l'écrasement et les plis sombres des genoux et des coudes pliés |
@@ -107,5 +109,6 @@ Phase : **personnages de base** (cahier § 10, jalon 3). L'homme et la femme son
 - [x] Définir le système d'équipement (cahier § 8)
 - [ ] Fixer la marge de l'enveloppe maximale et faire un essai avec une première pièce
 - [ ] Écrire le rendu des couches d'équipement (cache, deux images, ombre) et le contrôle des enveloppes
+- [ ] Trouver des animations à deux mains et avec bouclier (vérifier les versions complètes de Quaternius UAL)
 - [ ] Trouver ou modeler un pardessus sous licence libre (le pack MakeHuman n'en a pas)
 - [ ] Lancer `render_test.bat` sur le PC (vérifie Blender 5.3 et la carte graphique)

@@ -1,6 +1,6 @@
 # Cahier des charges : Blender Animation, générateur de sprites isométriques
 
-- **Version** : 0.8, 13 décembre 2026
+- **Version** : 0.9, 13 décembre 2026
 - **Statut** : en cours de cadrage. Les sections marquées « À décider » attendent une réponse.
 - **Journal et liste à faire** : voir `compte-rendu.md` dans le même dossier.
 
@@ -251,7 +251,49 @@ Ordre, du dessous vers le dessus :
 
 Limites connues, acceptées : des cheveux longs vus de profil paraîtront un peu enfoncés dans un vêtement très épais ; une chevelure très volumineuse devra être réduite pour tenir dans l'enveloppe des cheveux.
 
-### 8.5 Pièces demandées
+### 8.5 Objets tenus : outils et armes
+
+Décidé le 13 décembre 2026. Pour le rendu, un outil et une arme sont la même chose : un objet rigide attaché au personnage. Nom dans le code : `held`.
+
+**Prises.** Trois cas sont prévus :
+
+| Prise | Exemple | Attache |
+|---|---|---|
+| Une main | Épée, pioche, torche, pistolet | Main droite |
+| Deux mains | Hache lourde, lance, bâton | Main droite ; la main gauche suit grâce à l'animation |
+| Une dans chaque main | Épée et bouclier | Main droite et main gauche, deux objets indépendants |
+
+- L'objet est fixé à l'os de la main du squelette (`hand_r`, `hand_l`) : il suit la main dans toutes les animations. Chaque objet a un point de prise et une orientation, réglés une fois.
+- Chaque objet déclare sa prise ; chaque animation déclare les prises qu'elle accepte. Un objet n'est rendu que pour les animations de sa prise.
+- Les animations gratuites actuelles couvrent l'épée à une main, le pistolet, la torche et quelques gestes d'outil. Les animations à deux mains et avec bouclier restent **à trouver** (versions complètes de Quaternius UAL, à vérifier ; licence à contrôler comme toujours).
+
+**Objet rangé.** Quand il n'est pas en main, l'objet reste **visible sur le personnage**. Chaque objet déclare son point de rangement : hanche gauche, hanche droite ou dos. Il y est fixé à l'os du bassin ou du dos et posé sur l'enveloppe maximale (§ 8.2), pour ne jamais être traversé par le vêtement. Avec un pardessus, l'objet rangé se dessine par-dessus. Il n'y a pas d'animation pour dégainer : le passage de « rangé » à « en main » est immédiat.
+
+**Images.** Un objet, en main comme rangé, a deux images, « derrière » et « devant », comme le pardessus (§ 8.3). Le cache de l'image « devant » est le corps à l'enveloppe maximale ; la faible marge aux mains laisse les doigts se refermer sur le manche, avec ou sans gants.
+
+**Ordre d'empilement complet**, du dessous vers le dessus :
+
+| Rang | Couche | Nom dans le code |
+|---|---|---|
+| 1 | Ombre | `shadow` |
+| 2 | Cheveux, derrière | `hair_back` |
+| 3 | Objet rangé, derrière | `stowed_back` |
+| 4 | Pardessus, derrière | `overcoat_back` |
+| 5 | Objet en main, derrière | `held_back` |
+| 6 | Corps | `body` |
+| 7 | Juste-au-corps | `fitted` |
+| 8 | Vêtement | `garment` |
+| 9 | Pardessus, devant | `overcoat_front` |
+| 10 | Objet rangé, devant | `stowed_front` |
+| 11 | Cheveux, devant | `hair_front` |
+| 12 | Couvre-chef | `headgear` |
+| 13 | Objet en main, devant | `held_front` |
+
+Avec un objet dans chaque main, les rangs 5 et 13 contiennent deux images chacun. Celle qui se dessine en dernier dépend de la direction du personnage : le fichier JSON l'indiquera pour chaque direction, MapIso n'a rien à calculer.
+
+**Points ouverts.** Les objets longs (lance, bâton) sortiront du cadre dans certains gestes : le contrôle de débordement (§ 6.4) le signalera. L'ombre n'est rendue que pour les objets déclarés grands (bouclier, lance). La position des mains sera écrite dans le JSON, pour les effets (étincelles, lueur, projectiles).
+
+### 8.6 Pièces demandées
 
 | N° | Date | Famille | Élément demandé | Détails | Statut |
 |---|---|---|---|---|---|
