@@ -11,6 +11,8 @@ Phase : **fin du cadrage**. Le cahier des charges v0.5 (`cahier-des-charges.md`)
 ## Journal d'évolution
 
 ### 2026-12-13
+- Dépôt GitHub `MignotMorgan/BlenderAnimation` créé et premier commit poussé.
+- UAL 1 Standard (gratuit) copié dans `sources/quaternius/` : squelette et animations en FBX (Unity) et GLB (Unreal-Godot), chacun avec et sans root motion (`_RM`). Licence CC0 confirmée par le `License.txt` de l'archive.
 - Création du projet `C:\Projets\BlenderAnimation`, avec son dépôt git : README, documents (cahier des charges, compte rendu, registre des licences), format des sprites (`config/sprite_format.json`) et son lecteur Python. Calcul vérifié : la boîte de référence se projette sur 256 px et la tête d'un homme de 1,80 m arrive à y = 42.
 - MPFB 2 validé pour les corps ; poitrine de la femme lissée. Toutes les questions de cadrage ont une réponse : cahier v0.5. Prochaine étape : banc d'essai.
 - Réponses aux questions ouvertes : produit vendu = moteur MapIso ; web et Steam ; corps nu lissé entre les jambes ; Blender 5.3 ; images actuelles temporaires ; style à voir au rendu. Cahier passé en v0.4.
@@ -66,5 +68,6 @@ Phase : **fin du cadrage**. Le cahier des charges v0.5 (`cahier-des-charges.md`)
 - [x] Créer un registre des licences (`docs/licences.md`)
 - [ ] Valider le cahier des charges
 - [x] Créer le projet et son dépôt git
-- [ ] Télécharger UAL 1 gratuit dans `sources/quaternius/`
+- [x] Télécharger UAL 1 gratuit dans `sources/quaternius/`
+- [x] Créer le dépôt GitHub
 - [ ] Écrire le script du banc d'essai
