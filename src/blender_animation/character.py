@@ -67,6 +67,15 @@ def create_body(definition, assets):
             ("tongue", "tongue01", "Tongue")):
         path = Path(assets) / folder / name / f"{name}.mhclo"
         parts.append(human_service.add_mhclo_asset(str(path), body, asset_type=kind, subdiv_levels=0))
+    # Chevelure (facultative) : pour un aperçu. Dans le jeu, les cheveux seront
+    # une couche d'équipement rendue à part (cahier des charges, § 8)
+    hair = definition.get("hair")
+    if hair:
+        path = Path(assets) / "hair" / hair / f"{hair}.mhclo"
+        hair_object = human_service.add_mhclo_asset(str(path), body, asset_type="Hair", subdiv_levels=0)
+        parts.append(hair_object)
+        if definition.get("hairColor"):
+            tint_texture(hair_object, definition["hairColor"])
     # Couleur des yeux : l'image de l'iris est remplacée par celle du pack
     eye_color = definition.get("eyeColor")
     if eye_color:
@@ -111,6 +120,29 @@ def create_body(definition, assets):
     smooth_shape(body, height_meters)
     bpy.context.view_layer.update()
     return body, rig, parts
+
+
+def tint_texture(obj, color):
+    """Recolore la texture d'un objet : sa luminosité est gardée, sa teinte remplacée."""
+    for node in obj.active_material.node_tree.nodes:
+        if node.type != "TEX_IMAGE" or node.image is None:
+            continue
+        image = node.image
+        pixels = np.empty(len(image.pixels), dtype=np.float32)
+        image.pixels.foreach_get(pixels)
+        pixels = pixels.reshape(-1, 4)
+        light = pixels[:, :3] @ np.array([0.2126, 0.7152, 0.0722], dtype=np.float32)
+        visible = light[pixels[:, 3] > 0.5]
+        # Les mèches les plus claires prennent la couleur demandée
+        light = np.clip(light / max(float(np.percentile(visible, 90)), 1e-4), 0.0, 1.2)
+        # Contraste réduit : une texture sombre garde ses mèches sans taches noires
+        light = 0.45 + 0.55 * light
+        pixels[:, :3] = light[:, None] * np.array(color, dtype=np.float32)
+        tinted = image.copy()
+        tinted.name = f"{obj.name}_tinted"
+        tinted.pixels.foreach_set(np.clip(pixels, 0.0, 1.0).ravel())
+        tinted.pack()
+        node.image = tinted
 
 
 def smooth_shape(body, height_meters):
