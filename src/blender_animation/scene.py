@@ -173,11 +173,14 @@ def set_layer(scene, layer, meshes, shadow_catcher, ambient_strength=AMBIENT_STR
     """Prépare la scène pour une couche.
 
     "shadow" : l'ombre du corps seule. "body" : le corps nu. Toute autre couche
-    est une pièce d'équipement (voir equipment.layer_name) : elle est rendue
+    est une pièce d'équipement (voir equipment.layer_names) : elle est rendue
     seule, le corps servant de cache. Il est invisible, mais il masque ce qui
     passe derrière lui : une main nue devant le torse découpe ainsi la pièce.
+    Pour une image « derrière » (_back), le corps ne masque rien : la pièce
+    est rendue entière, et MapIso dessine le corps par-dessus.
     """
     is_shadow = layer == "shadow"
+    is_back = layer.endswith("_back")
     shadow_catcher.hide_render = not is_shadow
     # Pour l'ombre, seul le soleil éclaire : la lumière d'ambiance laisserait
     # un voile sur toute l'image
@@ -185,16 +188,30 @@ def set_layer(scene, layer, meshes, shadow_catcher, ambient_strength=AMBIENT_STR
     background.inputs["Strength"].default_value = 0.0 if is_shadow else ambient_strength
     for mesh in meshes:
         if equipment.is_equipment(mesh):
-            mesh.hide_render = equipment.layer_name(mesh) != layer
+            mesh.hide_render = layer not in equipment.layer_names(mesh)
             continue
-        # Pour l'ombre : invisible pour la caméra, mais projette toujours son ombre
-        mesh.visible_camera = not is_shadow
-        mesh.is_holdout = layer not in ("shadow", "body")
+        # Pour l'ombre et les images « derrière » : invisible pour la caméra,
+        # mais projette toujours son ombre
+        mesh.visible_camera = not (is_shadow or is_back)
+        mesh.is_holdout = layer not in ("shadow", "body") and not is_back
 
 
-def equipment_layers(meshes):
-    """Noms des couches d'équipement présentes dans le personnage, dans l'ordre d'empilement."""
-    order = ["fitted", "garment", "overcoat", "hair", "headgear", "held"]
-    pieces = [mesh for mesh in meshes if equipment.is_equipment(mesh)]
-    pieces.sort(key=lambda mesh: (order.index(mesh[equipment.FAMILY]), mesh[equipment.PIECE]))
-    return [equipment.layer_name(mesh) for mesh in pieces]
+def ordered_layers(meshes, shadow=True):
+    """Toutes les couches du personnage, dans l'ordre de dessin (cahier des charges, § 8.3)."""
+    back_order = ["hair", "held", "overcoat"]
+    front_order = ["fitted", "garment", "overcoat", "hair", "headgear", "held"]
+    pieces = sorted((mesh for mesh in meshes if equipment.is_equipment(mesh)),
+                    key=lambda mesh: mesh[equipment.PIECE])
+    back = []
+    front = []
+    for mesh in pieces:
+        names = equipment.layer_names(mesh)
+        family = mesh[equipment.FAMILY]
+        if len(names) == 2:
+            back.append((back_order.index(family), names[0]))
+        front.append((front_order.index(family), names[-1]))
+    layers = ["shadow"] if shadow else []
+    layers += [name for _, name in sorted(back)]
+    layers.append("body")
+    layers += [name for _, name in sorted(front)]
+    return layers

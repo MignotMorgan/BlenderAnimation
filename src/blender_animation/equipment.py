@@ -5,9 +5,12 @@ import math
 import bmesh
 import bpy
 from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+from mathutils.kdtree import KDTree
 
 FAMILY = "ba_family"
 PIECE = "ba_piece"
+IMAGES = "ba_images"
 
 
 def is_equipment(obj):
@@ -17,6 +20,26 @@ def is_equipment(obj):
 def layer_name(obj):
     """Nom de la couche d'une pièce, utilisé dans les fichiers : famille puis nom de la pièce."""
     return f"{obj[FAMILY]}_{obj[PIECE]}"
+
+
+def layer_names(obj):
+    """Couches rendues pour une pièce : une seule, ou « derrière » puis « devant ».
+
+    Une pièce à deux images (cheveux longs, pardessus) a une image « _back »,
+    la pièce entière dessinée avant le corps, et une image « _front », ce qui
+    passe devant le corps (cahier des charges, § 8.3).
+    """
+    name = layer_name(obj)
+    if obj.get(IMAGES, 1) == 2:
+        return [f"{name}_back", f"{name}_front"]
+    return [name]
+
+
+def tag(obj, name, definition):
+    """Marque un objet comme pièce d'équipement."""
+    obj[FAMILY] = definition["family"]
+    obj[PIECE] = name
+    obj[IMAGES] = definition.get("images", 1)
 
 
 def _material(name, definition):
@@ -140,14 +163,129 @@ def create_fitted(body, name, definition):
 
     piece.data.materials.clear()
     piece.data.materials.append(_material(piece.name, definition))
-    piece[FAMILY] = definition["family"]
-    piece[PIECE] = name
+    tag(piece, name, definition)
     return piece
 
 
+def drape_front_locks(hair, body, skeleton, locks):
+    """Ramène les côtés d'une chevelure longue vers l'avant, sur la poitrine.
+
+    Les coiffures du pack tombent entièrement dans le dos. De chaque côté, la
+    bande extérieure de la chevelure (au-delà de « splitMeters » de l'axe) est
+    détachée à la hauteur de l'épaule, puis couchée sur le devant du corps :
+    elle part de la clavicule et descend sur le sein.
+    « lengthMeters » est la longueur de la mèche, « widthMeters » sa largeur.
+    Les sommets déplacés prennent les poids du corps qu'ils recouvrent : la
+    mèche suit le buste dans les animations.
+    """
+    split = locks["splitMeters"]
+    length = locks["lengthMeters"]
+    width = locks["widthMeters"]
+    gap = locks.get("offsetMeters", 0.008)
+    bones = skeleton.data.bones
+    toes = bones["ball_l"].head_local - bones["foot_l"].head_local
+    front = 1.0 if toes.y > 0.0 else -1.0
+    # La mèche est coupée au-dessus de l'épaule et repart de la clavicule,
+    # là où tombent les cheveux qui encadrent le cou
+    cut = bones["clavicle_l"].head_local.z + 0.04
+    start = cut - 0.03
+
+    mesh = bmesh.new()
+    mesh.from_mesh(hair.data)
+    low = min(vertex.co.z for vertex in mesh.verts)
+    outer = max(abs(vertex.co.x) for vertex in mesh.verts)
+    # Découpe la bande : deux plans verticaux, un plan horizontal, puis les
+    # bords de la bande sont séparés du reste de la chevelure
+    for point, normal in ((Vector((-split, 0.0, 0.0)), Vector((1.0, 0.0, 0.0))),
+                          (Vector((split, 0.0, 0.0)), Vector((1.0, 0.0, 0.0))),
+                          (Vector((0.0, 0.0, cut)), Vector((0.0, 0.0, 1.0)))):
+        geometry = list(mesh.verts) + list(mesh.edges) + list(mesh.faces)
+        bmesh.ops.bisect_plane(mesh, geom=geometry, plane_co=point, plane_no=normal, dist=1e-5)
+
+    def in_lock(face):
+        center = face.calc_center_median()
+        return abs(center.x) > split and center.z < cut
+
+    border = [edge for edge in mesh.edges
+              if len({in_lock(face) for face in edge.link_faces}) == 2]
+    bmesh.ops.split_edges(mesh, edges=border)
+
+    body_mesh = bmesh.new()
+    body_mesh.from_mesh(body.data)
+    body_mesh.verts.ensure_lookup_table()
+    surface = BVHTree.FromBMesh(body_mesh)
+    nearest = KDTree(len(body_mesh.verts))
+    for vertex in body_mesh.verts:
+        nearest.insert(vertex.co, vertex.index)
+    nearest.balance()
+
+    candidates = [vertex for vertex in mesh.verts
+                  if vertex.link_faces and all(in_lock(face) for face in vertex.link_faces)]
+    # Les nappes superposées de la chevelure gardent leur écart : la plus
+    # proche de la nuque reste la plus proche du corps
+    nape = min((-front * vertex.co.y for vertex in candidates), default=0.0)
+    moved = []
+    for vertex in candidates:
+        side = 1.0 if vertex.co.x > 0.0 else -1.0
+        across = (abs(vertex.co.x) - split) / (outer - split)
+        along = (cut - vertex.co.z) / (cut - low)
+        # Position sur le devant : la mèche descend droit et s'affine vers la pointe
+        x = side * (0.105 - 0.02 * along + (across - 0.5) * width * (1.0 - 0.6 * along * along))
+        z = start - along * length
+        hit = surface.ray_cast(Vector((x, front * 1.0, z)), Vector((0.0, -front, 0.0)))[0]
+        if hit is None:
+            continue
+        depth = gap + 0.12 * (-front * vertex.co.y - nape)
+        vertex.co = Vector((x, hit.y + front * depth, z))
+        moved.append(vertex)
+
+    # Poids : ceux du corps recouvert, sans les bras (la mèche ne suit pas le bras)
+    layer = mesh.verts.layers.deform.verify()
+    body_layer = body_mesh.verts.layers.deform.verify()
+    body_groups = {group.index: group.name for group in body.vertex_groups}
+    hair_groups = {group.name: group.index for group in hair.vertex_groups}
+    for vertex in moved:
+        source = body_mesh.verts[nearest.find(vertex.co)[1]]
+        weights = {body_groups[group]: weight for group, weight in source[body_layer].items()
+                   if not body_groups[group].startswith(("upperarm", "lowerarm", "hand"))}
+        if not weights:
+            continue
+        vertex[layer].clear()
+        for name, weight in weights.items():
+            if name not in hair_groups:
+                hair_groups[name] = hair.vertex_groups.new(name=name).index
+            vertex[layer][hair_groups[name]] = weight
+    body_mesh.free()
+    chosen = set(moved)
+
+    def in_lock_moved(face):
+        return all(vertex in chosen for vertex in face.verts)
+
+    # Les nappes ramenées devant ont fait demi-tour : leurs faces sont retournées
+    # pour regarder vers l'extérieur
+    turned = [face for face in mesh.faces if in_lock_moved(face)]
+    bmesh.ops.reverse_faces(mesh, faces=turned)
+    mesh.normal_update()
+    mesh.to_mesh(hair.data)
+    mesh.free()
+    # Les normales fournies avec la coiffure ne valent plus pour la forme modifiée
+    if hair.data.has_custom_normals:
+        with bpy.context.temp_override(object=hair, active_object=hair, selected_objects=[hair]):
+            bpy.ops.mesh.customdata_custom_splitnormals_clear()
+
+
+def for_character(definition, character):
+    """Définition d'une pièce pour un personnage, ou None s'il ne la porte pas.
+
+    « characters » limite la pièce à certains personnages ; « variants » donne
+    des réglages propres à un personnage.
+    """
+    if "characters" in definition and character not in definition["characters"]:
+        return None
+    return {**definition, **definition.get("variants", {}).get(character, {})}
+
+
 def create_piece(body, name, definition):
-    # Une pièce peut avoir des réglages propres à un personnage (« variants »)
-    definition = {**definition, **definition.get("variants", {}).get(body.name, {})}
     family = definition["family"]
     if family == "fitted":
         return create_fitted(body, name, definition)

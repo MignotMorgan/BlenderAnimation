@@ -18,7 +18,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 import bpy  # noqa: E402
 
-from blender_animation import character  # noqa: E402
+from blender_animation import character, equipment  # noqa: E402
 
 
 def parse_arguments():
@@ -29,6 +29,8 @@ def parse_arguments():
     parser.add_argument("--assets", required=True, help="unzipped MakeHuman system assets pack (eyes, skins...)")
     parser.add_argument("--output", default=str(ROOT / "characters"), help="folder of the .blend files")
     parser.add_argument("--config", default=str(ROOT / "config" / "characters.json"))
+    parser.add_argument("--equipment", default=str(ROOT / "config" / "equipment.json"),
+                        help="equipment file: its hair pieces are fitted while the body is built")
     return parser.parse_args(arguments)
 
 
@@ -43,7 +45,15 @@ def main():
     scene = bpy.context.scene
     scene.render.fps = 30
 
-    body, rig, parts = character.create_body(definition, arguments.assets)
+    # Les chevelures portées par ce personnage sont posées avec le visage
+    pieces = json.loads(Path(arguments.equipment).read_text(encoding="utf-8"))["pieces"]
+    hair = {}
+    for name, piece in pieces.items():
+        piece = equipment.for_character(piece, arguments.character)
+        if piece and piece["family"] == "hair":
+            hair[name] = piece
+
+    body, rig, parts = character.create_body(definition, arguments.assets, hair)
     skeleton = character.import_skeleton(arguments.skeleton)
 
     # Hauteur du bassin avant et après : c'est le rapport des longueurs de jambes
@@ -55,6 +65,10 @@ def main():
     character.bind(body, skeleton)
     for part in parts:
         character.bind(part, skeleton, smooth_folds=False)
+
+    for part in parts:
+        if equipment.is_equipment(part) and "frontLocks" in hair[part[equipment.PIECE]]:
+            equipment.drape_front_locks(part, body, skeleton, hair[part[equipment.PIECE]]["frontLocks"])
 
     pelvis_after = (skeleton.matrix_world @ skeleton.data.bones["pelvis"].head_local).z
     character.adapt_actions(pelvis_after / pelvis_before, corrections)

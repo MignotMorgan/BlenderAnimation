@@ -9,6 +9,8 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Quaternion, Vector
 
+from . import equipment
+
 # Pour chaque os, l'os enfant qui donne sa direction. Les os absents gardent leur pose :
 # le tronc, le cou et les clavicules restent ceux du corps, sinon les épaules remontent.
 DIRECTION_CHILD = {}
@@ -34,10 +36,11 @@ def mpfb_module(name):
     raise RuntimeError("MPFB is not installed: install it from extensions.blender.org (Edit > Preferences > Get Extensions)")
 
 
-def create_body(definition, assets):
+def create_body(definition, assets, hair=None):
     """Crée un corps MPFB avec son visage et son squelette « game_engine ».
 
     assets est le dossier du pack « MakeHuman system assets » décompressé.
+    hair : chevelures à poser, nom de la pièce -> définition (equipment.json).
     Renvoie (corps, armature, pièces du visage).
     """
     macros = definition["macros"]
@@ -67,15 +70,16 @@ def create_body(definition, assets):
             ("tongue", "tongue01", "Tongue")):
         path = Path(assets) / folder / name / f"{name}.mhclo"
         parts.append(human_service.add_mhclo_asset(str(path), body, asset_type=kind, subdiv_levels=0))
-    # Chevelure (facultative) : pour un aperçu. Dans le jeu, les cheveux seront
-    # une couche d'équipement rendue à part (cahier des charges, § 8)
-    hair = definition.get("hair")
-    if hair:
-        path = Path(assets) / "hair" / hair / f"{hair}.mhclo"
+    # Chevelures : des pièces d'équipement (cahier des charges, § 8), ajustées
+    # ici parce que MPFB a besoin du maillage complet pour les poser
+    for name, piece in (hair or {}).items():
+        asset = piece["asset"]
+        path = Path(assets) / "hair" / asset / f"{asset}.mhclo"
         hair_object = human_service.add_mhclo_asset(str(path), body, asset_type="Hair", subdiv_levels=0)
+        if piece.get("color"):
+            tint_texture(hair_object, piece["color"])
+        equipment.tag(hair_object, name, piece)
         parts.append(hair_object)
-        if definition.get("hairColor"):
-            tint_texture(hair_object, definition["hairColor"])
     if definition.get("eyebrowColor"):
         tint_texture(parts[1], definition["eyebrowColor"])
     # Couleur des yeux : l'image de l'iris est remplacée par celle du pack

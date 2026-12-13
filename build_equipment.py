@@ -39,11 +39,18 @@ def main():
 
     body = bpy.data.objects[arguments.character]
     for name in names:
+        definition = equipment.for_character(pieces[name], arguments.character)
+        if definition is None:
+            continue
+        if definition["family"] == "hair":
+            # MPFB pose les cheveux sur le maillage complet, pendant la construction du corps
+            print(f"Skipped {name}: hair is fitted by build_character.py")
+            continue
         # Une pièce déjà présente est refaite
         for obj in [o for o in bpy.data.objects if equipment.is_equipment(o) and o[equipment.PIECE] == name]:
             bpy.data.objects.remove(obj, do_unlink=True)
-        piece = equipment.create_piece(body, name, pieces[name])
-        print(f"Added {piece.name}: {len(piece.data.polygons)} faces, family {pieces[name]['family']}")
+        piece = equipment.create_piece(body, name, definition)
+        print(f"Added {piece.name}: {len(piece.data.polygons)} faces, family {definition['family']}")
 
     bpy.ops.wm.save_mainfile()
     print(f"\nDone: {path}")

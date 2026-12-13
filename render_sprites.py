@@ -89,9 +89,8 @@ def main():
         index = None
     scene = scene_setup.reset_scene()
     armature, meshes = scene_setup.import_character(arguments.source)
-    # L'ombre d'abord, puis le corps, puis l'équipement : c'est l'ordre de
-    # dessin, du fond vers l'avant
-    layers = (["shadow"] if sprite_format.shadow_layer else []) + ["body"] + scene_setup.equipment_layers(meshes)
+    # L'ordre des couches est l'ordre de dessin, du fond vers l'avant
+    layers = scene_setup.ordered_layers(meshes, sprite_format.shadow_layer)
     if arguments.layers:
         wanted = arguments.layers.split(",")
         unknown = [layer for layer in wanted if layer not in layers]
