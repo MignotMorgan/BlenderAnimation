@@ -185,10 +185,10 @@ def main():
                     sheets.clean_shadow(frame, sprite_format.shadow_opacity)
         found = []
         for row, direction in enumerate(sprite_format.directions):
-            for index, frame in enumerate(frames[layer][row]):
+            for number, frame in enumerate(frames[layer][row]):
                 edges = sheets.touches_border(frame)
                 if edges:
-                    found.append({"direction": direction, "frame": index, "edges": edges})
+                    found.append({"direction": direction, "frame": number, "edges": edges})
         overflow[layer] = found
 
     envelope = check_envelope(scene, meshes, times)
