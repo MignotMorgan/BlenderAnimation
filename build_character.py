@@ -66,10 +66,6 @@ def main():
     for part in parts:
         character.bind(part, skeleton, smooth_folds=False)
 
-    for part in parts:
-        if equipment.is_equipment(part) and "frontLocks" in hair[part[equipment.PIECE]]:
-            equipment.drape_front_locks(part, body, skeleton, hair[part[equipment.PIECE]]["frontLocks"])
-
     pelvis_after = (skeleton.matrix_world @ skeleton.data.bones["pelvis"].head_local).z
     character.adapt_actions(pelvis_after / pelvis_before, corrections)
 

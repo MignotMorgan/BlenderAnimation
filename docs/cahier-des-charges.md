@@ -298,7 +298,7 @@ Avec un objet dans chaque main, les rangs 5 et 13 contiennent deux images chacun
 | N° | Date | Famille | Élément demandé | Détails | Statut |
 |---|---|---|---|---|---|
 | 1 | 13/12/2026 | Juste-au-corps | Tenue ajustée complète | Découpée dans le corps : col au cou, poignets, chevilles (mains et pieds nus). Pour la femme, décolleté arrondi (20 cm de large, 19 cm de profondeur) ; col fermé pour l'homme. Couleur bleu-gris provisoire. Couche `fitted_tenue_ajustee`. | Marche rendue sur le PC pour l'homme et la femme (13/12/2026), à valider |
-| 2 | 13/12/2026 | Chevelure | Cheveux longs détachés (femme) | Coiffure `long01` du pack MakeHuman (CC0), blond clair. Elle tombe dans le dos ; le code y ajoute deux mèches ondulées qui partent de l'oreille, passent devant l'épaule et descendent sur la poitrine (`frontLocks`). Deux images : `hair_cheveux_longs_back` et `hair_cheveux_longs_front`. | Essai rendu dans le cloud (13/12/2026), à valider |
+| 2 | 13/12/2026 | Chevelure | Cheveux longs détachés (femme) | Coiffure `long01` du pack MakeHuman (CC0), blond clair. Elle tombe dans le dos, sans modification (des mèches ramenées devant par le code ont été essayées puis retirées à la demande du porteur de projet). Deux images : `hair_cheveux_longs_back` et `hair_cheveux_longs_front`. | Essai rendu dans le cloud (13/12/2026), à valider |
 
 ## 9. Questions ouvertes
 
