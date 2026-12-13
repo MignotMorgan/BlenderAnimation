@@ -1,6 +1,6 @@
 # Cahier des charges : Blender Animation, générateur de sprites isométriques
 
-- **Version** : 0.5, 13 décembre 2026 (toutes les questions de cadrage ont une réponse)
+- **Version** : 0.6, 13 décembre 2026
 - **Statut** : en cours de cadrage. Les sections marquées « À décider » attendent une réponse.
 - **Journal et liste à faire** : voir `compte-rendu.md` dans le même dossier.
 
@@ -71,7 +71,7 @@ Raisons :
 
 Le mannequin fourni avec Quaternius UAL peut servir aux **essais** du pipeline, avant que les personnages MPFB soient prêts.
 
-**Style des personnages** : décidé au rendu, lors du banc d'essai, en comparant plusieurs réglages (réaliste, stylisé, pixel art).
+**Style des personnages** (décision du 13 décembre 2026) : **pas de style particulier**. Le rendu reste neutre : éclairage simple, couleurs des matériaux, sans contours ni réduction en pixels.
 
 **Nudité (décision du 13 décembre 2026)** : le corps de base est **nu et lissé** : rien entre les jambes, et la poitrine de la femme sans tétons. Comme le produit vendu est un moteur et non un jeu, la classification d'âge (PEGI, ESRB) concerne surtout les jeux de tes clients ; elle reste à surveiller pour la page Steam et les démonstrations.
 
@@ -103,7 +103,8 @@ Conséquences :
 ### 5.3 Proposition technique
 
 - **Le squelette commun est celui de Quaternius UAL.** Les corps MPFB de l'homme et de la femme sont attachés à ce squelette (poids de peau transférés), au lieu d'utiliser le rig MPFB ou le rig automatique de Mixamo. Ainsi, toutes les animations UAL s'appliquent directement aux deux personnages, sans conversion.
-- À vérifier au banc d'essai : que les proportions des corps MPFB (surtout la femme) restent compatibles avec le squelette UAL, sans pieds qui glissent ni mains qui traversent le corps. Sinon, ajuster le squelette par personnage en gardant les mêmes noms d'os.
+- **Réalisé le 13 décembre 2026** (`build_character.py`) : le squelette est ajusté à chaque personnage. Ses articulations sont déplacées sur celles du corps, en gardant le nom et l'orientation de chaque os. Les animations ne gardent que les rotations, plus le déplacement du bassin, mis à l'échelle des jambes. Une animation sert ainsi à l'homme et à la femme.
+- Le squelette contenu dans la version gratuite (fichier GLB) suffit : la version « Source » n'est utile que pour obtenir toutes les animations.
 - Chaque animation est rangée dans une **bibliothèque** (un fichier par animation), avec : nom, nombre d'images, durée, boucle ou non, « sur place » (in place) obligatoire, car c'est le moteur qui déplace le personnage.
 
 ## 6. Production des planches (pipeline Blender)
@@ -205,7 +206,7 @@ Principe : chaque élément d'équipement est une **couche** (vêtement, cheveux
 |---|---|---|
 | 1 | Qu'est-ce qui est vendu ? | **Le moteur de jeu MapIso** (13/12/2026) → exigence G8. |
 | 2 | Plateformes ? | **Web et Steam** pour l'instant (13/12/2026) → exigence G9. |
-| 3 | Style visuel ? | **À voir au rendu**, lors du banc d'essai. |
+| 3 | Style visuel ? | **Pas de style particulier**, rendu neutre (13/12/2026). |
 | 4 | Nudité ? | **Nu, lissé entre les jambes** (13/12/2026). |
 | 5 | Version de Blender ? | **Blender 5.3** (13/12/2026) → exigence G10. |
 | 6 | Origine des images actuelles ? | **Temporaires**, remplacées par les images de Blender Animation (13/12/2026). |

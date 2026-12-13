@@ -6,11 +6,13 @@ Ce document suit l'évolution du projet : ce qui a été fait, les décisions pr
 
 ## État actuel
 
-Phase : **banc d'essai** (cahier § 10, jalon 2). Le rendu Blender → planches fonctionne ; il reste à afficher les planches dans MapIso et à choisir le style.
+Phase : **personnages de base** (cahier § 10, jalon 3). L'homme et la femme sont construits et marchent. Prochaine étape : rendre toute la bibliothèque d'animations, puis l'équipement. L'affichage dans MapIso est reporté.
 
 ## Journal d'évolution
 
 ### 2026-12-13
+- **Jalon 3 : l'homme et la femme existent.** `build_character.py` crée chaque corps avec MPFB 2.0.18 (compatible avec Blender 5.3.1, vérifié), nu et lissé, puis l'attache au squelette Quaternius. La version gratuite de UAL 1 a suffi : son fichier GLB contient le squelette. Les 43 animations gratuites s'appliquent aux deux personnages. Méthode : le corps est mis dans la pose de repos de Quaternius (bras et jambes seulement), les articulations du squelette sont déplacées sur celles du corps sans changer l'orientation des os, les déplacements d'os sont retirés des animations sauf pour le bassin, mis à l'échelle des jambes (× 1,048 pour l'homme, × 0,963 pour la femme).
+- Décisions du porteur de projet : pas d'intégration dans MapIso pour l'instant ; pas de style particulier (rendu neutre conservé).
 - **Banc d'essai, première moitié réussie.** `render_sprites.py` rend la marche du mannequin Quaternius (`Walk_Loop`, 1,33 s) : 16 images × 8 directions × 2 couches (corps, ombre) en 512, puis planches en 256 et 128, JSON, aperçu HTML. Rendu fait avec Blender 5.3.1 (Cycles, 48 échantillons, processeur : 20 minutes ; bien plus rapide avec une carte graphique). Résultat : aucun débordement, pieds sur le point prévu, tête du mannequin (1,83 m) sous le haut du cadre. Reste : affichage dans MapIso et choix du style.
 - Dépôt GitHub `MignotMorgan/BlenderAnimation` créé et premier commit poussé.
 - UAL 1 Standard (gratuit) copié dans `sources/quaternius/` : squelette et animations en FBX (Unity) et GLB (Unreal-Godot), chacun avec et sans root motion (`_RM`). Licence CC0 confirmée par le `License.txt` de l'archive.
@@ -54,6 +56,9 @@ Phase : **banc d'essai** (cahier § 10, jalon 2). Le rendu Blender → planches 
 | 2026-12-13 | Corps de base nu et lissé (entre les jambes, poitrine sans tétons) | Réponse du porteur de projet |
 | 2026-12-13 | Blender 5.3 | Version installée |
 | 2026-12-13 | Rendu avec Cycles ; ombre à 45 % d'opacité (`shadowOpacity`) ; soleil fixe par rapport à la caméra | Cycles sait isoler l'ombre (« shadow catcher ») ; la lumière vient toujours du même côté de l'écran, comme dans le jeu |
+| 2026-12-13 | Pas d'intégration dans MapIso pour l'instant ; pas de style particulier | Réponses du porteur de projet |
+| 2026-12-13 | Homme : 1,80 m ; femme : 1,70 m ; peau unie, sans texture ; réglages dans `config/characters.json` | Même échelle pour tous (cahier § 6.4) ; les textures de peau MakeHuman ne sont pas fournies avec l'extension |
+| 2026-12-13 | Le tronc et les clavicules gardent la pose du corps MPFB ; seuls bras, mains et jambes sont alignés sur Quaternius | Aligner les clavicules faisait remonter les épaules |
 | 2026-12-13 | Nom des planches : `<personnage>_<couche>_<animation>_<taille>_<n>.png` | `<n>` numérote les planches quand une animation dépasse 4 096 px |
 | 2026-12-13 | Images actuelles temporaires, jamais livrées | Remplacées par les images de Blender Animation |
 
@@ -61,10 +66,9 @@ Phase : **banc d'essai** (cahier § 10, jalon 2). Le rendu Blender → planches 
 
 - [x] Rédiger le cahier des charges v0.1 (`cahier-des-charges.md`)
 - [x] Valider le choix du personnage de base (MPFB 2)
-- [ ] Acheter la version « Source » de Quaternius UAL 1 et UAL 2
+- [ ] Acheter les versions complètes de Quaternius UAL 1 et UAL 2 (pour avoir toutes les animations ; le squelette de la version gratuite suffit)
 - [x] Répondre aux questions ouvertes (cahier § 9)
 - [x] Préciser : poitrine de la femme lissée (oui)
-- [ ] Choisir le style au banc d'essai
 - [ ] Vérifier MPFB avec Blender 5.3 au banc d'essai
 - [ ] Choisir l'emballage pour Steam (Electron, Tauri…)
 - [ ] Retirer toutes les images temporaires avant toute sortie
@@ -74,5 +78,9 @@ Phase : **banc d'essai** (cahier § 10, jalon 2). Le rendu Blender → planches 
 - [x] Télécharger UAL 1 gratuit dans `sources/quaternius/`
 - [x] Créer le dépôt GitHub
 - [x] Écrire le script du banc d'essai et rendre la marche
-- [ ] Afficher les planches du mannequin dans MapIso
+- [x] Créer l'homme et la femme (MPFB + squelette Quaternius)
+- [ ] Afficher les planches dans MapIso (reporté par le porteur de projet)
+- [ ] Rendre les 43 animations gratuites pour l'homme et la femme
+- [ ] Améliorer les épaules (légère bosse en vue de dos)
+- [ ] Ajouter des yeux, des cheveux et une texture de peau (pack « system assets » de MakeHuman, CC0)
 - [ ] Lancer `render_test.bat` sur le PC (vérifie Blender 5.3 et la carte graphique)
