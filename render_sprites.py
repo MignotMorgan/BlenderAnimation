@@ -1,0 +1,160 @@
+"""Render one animation of one character to isometric sprite sheets.
+
+Usage:
+    blender --background --python render_sprites.py -- \\
+        --source sources/quaternius/UAL1_Standard.glb --animation Walk_Loop --character mannequin
+"""
+
+import argparse
+import json
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+# Le dossier src n'est pas connu du Python de Blender : on l'ajoute
+sys.path.insert(0, str(ROOT / "src"))
+
+import bpy  # noqa: E402
+
+from blender_animation import preview, scene as scene_setup, sheets  # noqa: E402
+from blender_animation.sprite_format import SpriteFormat  # noqa: E402
+
+
+def parse_arguments():
+    # Blender garde pour lui les arguments placés avant « -- »
+    arguments = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    parser = argparse.ArgumentParser(description="Render an animation to isometric sprite sheets.")
+    parser.add_argument("--source", required=True, help="glTF/GLB file with the character and its animations")
+    parser.add_argument("--animation", required=True, help="name of the animation, e.g. Walk_Loop")
+    parser.add_argument("--character", required=True, help="name used in the output files, e.g. mannequin")
+    parser.add_argument("--output", default=str(ROOT / "output"), help="output folder")
+    parser.add_argument("--config", default=None, help="sprite format file (default: config/sprite_format.json)")
+    parser.add_argument("--samples", type=int, default=64, help="Cycles samples per pixel")
+    parser.add_argument("--device", choices=["CPU", "GPU"], default="CPU")
+    parser.add_argument("--only-direction", default=None, help="render a single direction, for a quick test")
+    parser.add_argument("--no-loop", action="store_true", help="the animation does not loop")
+    parser.add_argument("--license", default="", help="license of the source, written in the JSON")
+    return parser.parse_args(arguments)
+
+
+def sample_times(action, fps, frames_per_second, loop):
+    """Renvoie les instants à rendre, en images de la scène (avec décimales)."""
+    start, end = action.frame_range
+    duration = (end - start) / fps
+    count = max(1, round(duration * frames_per_second))
+    # Une boucle ne rend pas sa dernière pose : c'est la même que la première
+    if not loop:
+        count += 1
+    step = (end - start) / (count if loop else max(1, count - 1))
+    return [start + i * step for i in range(count)], duration
+
+
+def render_frames(scene, sprite_format, rig, meshes, shadow_catcher, times, layers, folder, first_row=None):
+    """Rend chaque couche, direction et image en taille de référence. Renvoie les chemins."""
+    paths = {layer: [] for layer in layers}
+    total = len(layers) * len(sprite_format.directions) * len(times)
+    done = 0
+    started = time.time()
+    for layer in layers:
+        scene_setup.set_layer(scene, layer, meshes, shadow_catcher)
+        for row, direction in enumerate(sprite_format.directions):
+            scene_setup.set_direction(rig, row if first_row is None else first_row, 8)
+            row_paths = []
+            for index, frame in enumerate(times):
+                whole = int(frame)
+                scene.frame_set(whole, subframe=frame - whole)
+                path = folder / layer / f"{direction}_{index:03d}.png"
+                scene.render.filepath = str(path)
+                bpy.ops.render.render(write_still=True)
+                row_paths.append(path)
+                done += 1
+                print(f"[{done}/{total}] {layer} {direction} {index} ({time.time() - started:.0f} s)", flush=True)
+            paths[layer].append(row_paths)
+    return paths
+
+
+def main():
+    arguments = parse_arguments()
+    sprite_format = SpriteFormat.load(arguments.config) if arguments.config else SpriteFormat.load()
+    loop = not arguments.no_loop and arguments.animation.endswith("_Loop")
+    if arguments.only_direction:
+        # Essai rapide : une seule ligne dans les planches
+        import dataclasses
+        index = sprite_format.directions.index(arguments.only_direction)
+        sprite_format = dataclasses.replace(sprite_format, directions=(arguments.only_direction,))
+    else:
+        index = None
+    # L'ombre d'abord : c'est l'ordre de dessin, du fond vers l'avant
+    layers = (["shadow"] if sprite_format.shadow_layer else []) + ["body"]
+
+    scene = scene_setup.reset_scene()
+    armature, meshes = scene_setup.import_character(arguments.source)
+    action = scene_setup.find_action(arguments.animation)
+    scene_setup.assign_action(armature, action)
+    scene_setup.setup_render(scene, sprite_format, arguments.samples, arguments.device)
+    scene_setup.setup_world(scene)
+    rig = scene_setup.create_rig(scene, sprite_format)
+    shadow_catcher = scene_setup.create_shadow_catcher(scene)
+
+    times, duration = sample_times(action, scene.render.fps, sprite_format.frames_per_second, loop)
+    folder = Path(arguments.output) / arguments.character / arguments.animation
+    paths = render_frames(scene, sprite_format, rig, meshes, shadow_catcher, times, layers, folder / "frames", index)
+
+    # Lecture des images de référence, et contrôle des débordements
+    frames = {}
+    overflow = {}
+    for layer in layers:
+        frames[layer] = [[sheets.load_frame(path) for path in row] for row in paths[layer]]
+        if layer == "shadow":
+            for row in frames[layer]:
+                for frame in row:
+                    sheets.clean_shadow(frame, sprite_format.shadow_opacity)
+        found = []
+        for row, direction in enumerate(sprite_format.directions):
+            for index, frame in enumerate(frames[layer][row]):
+                edges = sheets.touches_border(frame)
+                if edges:
+                    found.append({"direction": direction, "frame": index, "edges": edges})
+        overflow[layer] = found
+
+    prefix = f"{arguments.character}_{arguments.animation}"
+    sizes = {}
+    for size in sprite_format.delivered_sizes:
+        scale = size / sprite_format.frame_size
+        sizes[str(size)] = {
+            "frameSize": size,
+            "feet": {"x": round(sprite_format.feet_x * scale), "y": round(sprite_format.feet_y * scale)},
+            "sheets": {
+                layer: sheets.build_sheets(
+                    frames[layer], size, sprite_format.max_sheet_size,
+                    folder / (f"{arguments.character}_{layer}_{arguments.animation}_{size}" + "_{index}.png"))
+                for layer in layers
+            },
+        }
+
+    description = {
+        "character": arguments.character,
+        "name": arguments.animation,
+        "frameCount": len(times),
+        "framesPerSecond": sprite_format.frames_per_second,
+        "durationMs": round(duration * 1000),
+        "loop": loop,
+        "directions": list(sprite_format.directions),
+        "layers": layers,
+        "sizes": sizes,
+        "overflow": overflow,
+        "source": {"file": Path(arguments.source).name, "license": arguments.license},
+    }
+    (folder / f"{prefix}.json").write_text(json.dumps(description, indent=2), encoding="utf-8")
+    preview.write_preview(description, folder / "preview.html")
+
+    print(f"\nDone: {len(times)} frames x {len(sprite_format.directions)} directions x {len(layers)} layers")
+    print(f"Output: {folder}")
+    for layer, found in overflow.items():
+        if found:
+            print(f"WARNING: layer '{layer}' touches the frame border in {len(found)} images (see 'overflow' in the JSON)")
+
+
+if __name__ == "__main__":
+    main()

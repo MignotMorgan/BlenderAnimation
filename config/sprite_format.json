@@ -8,5 +8,6 @@
   "maxSheetSize": 4096,
   "framesPerSecond": 12,
   "directions": ["southEast", "south", "southWest", "west", "northWest", "north", "northEast", "east"],
-  "shadowLayer": true
+  "shadowLayer": true,
+  "shadowOpacity": 0.45
 }

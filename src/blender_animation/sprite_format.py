@@ -25,6 +25,7 @@ class SpriteFormat:
     frames_per_second: int
     directions: tuple
     shadow_layer: bool
+    shadow_opacity: float
 
     @classmethod
     def load(cls, path=DEFAULT_CONFIG):
@@ -42,6 +43,7 @@ class SpriteFormat:
             frames_per_second=data["framesPerSecond"],
             directions=tuple(data["directions"]),
             shadow_layer=data["shadowLayer"],
+            shadow_opacity=data["shadowOpacity"],
         )
 
     def pixels_per_meter(self):

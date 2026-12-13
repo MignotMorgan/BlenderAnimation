@@ -1,0 +1,169 @@
+"""Blender scene for sprite rendering: character, camera rig, lights, shadow catcher."""
+
+import math
+
+import bpy
+from mathutils import Vector
+
+# Distance de la caméra : sans effet sur une vue orthographique, il suffit d'être hors du personnage
+CAMERA_DISTANCE = 20.0
+
+
+def reset_scene():
+    # Scène vide : aucun objet de démarrage, aucun réglage personnel de l'utilisateur
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    scene = bpy.context.scene
+    # Les animations Quaternius sont à 30 images par seconde
+    scene.render.fps = 30
+    return scene
+
+
+def import_character(path):
+    """Importe un fichier glTF/GLB et renvoie (armature, maillages)."""
+    bpy.ops.import_scene.gltf(filepath=str(path))
+    armature = next((o for o in bpy.context.scene.objects if o.type == "ARMATURE"), None)
+    if armature is None:
+        raise RuntimeError(f"No armature found in {path}")
+    meshes = [o for o in bpy.context.scene.objects if o.type == "MESH"]
+    return armature, meshes
+
+
+def find_action(name):
+    action = bpy.data.actions.get(name)
+    if action is None:
+        available = ", ".join(sorted(a.name for a in bpy.data.actions))
+        raise RuntimeError(f"Animation '{name}' not found. Available: {available}")
+    return action
+
+
+def assign_action(armature, action):
+    """Joue une seule animation sur l'armature."""
+    if armature.animation_data is None:
+        armature.animation_data_create()
+    data = armature.animation_data
+    # L'import range chaque animation dans une piste NLA : on les retire,
+    # sinon elles se mélangent à l'animation choisie
+    for track in list(data.nla_tracks):
+        data.nla_tracks.remove(track)
+    data.action = action
+    # Depuis Blender 4.4, une action contient des « slots » : on prend le premier
+    slots = getattr(action, "slots", None)
+    if slots and getattr(data, "action_slot", None) is None:
+        data.action_slot = slots[0]
+
+
+def setup_render(scene, sprite_format, samples, device):
+    render = scene.render
+    render.engine = "CYCLES"
+    render.resolution_x = sprite_format.frame_size
+    render.resolution_y = sprite_format.frame_size
+    render.resolution_percentage = 100
+    render.film_transparent = True
+    render.image_settings.file_format = "PNG"
+    render.image_settings.color_mode = "RGBA"
+    render.image_settings.color_depth = "8"
+    # Garde la scène en mémoire d'une image à l'autre : rendu plus rapide
+    render.use_persistent_data = True
+    scene.cycles.samples = samples
+    scene.cycles.use_denoising = False
+    scene.cycles.device = "GPU" if device == "GPU" and _enable_gpu() else "CPU"
+    # « Standard » : les couleurs du sprite sont celles des matériaux, sans effet de pellicule
+    scene.view_settings.view_transform = "Standard"
+    scene.view_settings.look = "None"
+
+
+def _enable_gpu():
+    """Active la carte graphique pour Cycles. Renvoie False s'il n'y en a pas."""
+    preferences = bpy.context.preferences.addons["cycles"].preferences
+    for backend in ("OPTIX", "CUDA", "HIP", "ONEAPI", "METAL"):
+        try:
+            preferences.compute_device_type = backend
+        except TypeError:
+            continue
+        preferences.get_devices()
+        devices = [d for d in preferences.devices if d.type != "CPU"]
+        if devices:
+            for d in preferences.devices:
+                d.use = d.type != "CPU"
+            return True
+    return False
+
+
+def setup_world(scene, strength=0.9):
+    # Lumière d'ambiance uniforme, pour qu'aucune face ne soit noire
+    world = bpy.data.worlds.new("World")
+    world.use_nodes = True
+    background = world.node_tree.nodes["Background"]
+    background.inputs["Color"].default_value = (1.0, 1.0, 1.0, 1.0)
+    background.inputs["Strength"].default_value = strength
+    scene.world = world
+
+
+def create_rig(scene, sprite_format):
+    """Crée le pivot qui porte la caméra et le soleil.
+
+    Tourner le pivot autour de l'axe vertical change la direction du
+    personnage à l'écran. Le soleil tourne avec la caméra : la lumière vient
+    donc toujours du même côté de l'image, comme dans le jeu.
+    """
+    rig = bpy.data.objects.new("Rig", None)
+    scene.collection.objects.link(rig)
+
+    elevation = math.radians(sprite_format.camera_elevation_degrees)
+    # La caméra vise le milieu de la boîte de référence : les pieds, à
+    # l'origine, tombent alors exactement sur (feet_x, feet_y)
+    target_height = sprite_format.reference_box_height_meters() / 2
+
+    camera_data = bpy.data.cameras.new("Camera")
+    camera_data.type = "ORTHO"
+    camera_data.ortho_scale = sprite_format.ortho_scale()
+    camera_data.clip_start = 0.1
+    camera_data.clip_end = CAMERA_DISTANCE * 3
+    camera = bpy.data.objects.new("Camera", camera_data)
+    scene.collection.objects.link(camera)
+    camera.parent = rig
+    camera.location = (0.0,
+                       -math.cos(elevation) * CAMERA_DISTANCE,
+                       target_height + math.sin(elevation) * CAMERA_DISTANCE)
+    camera.rotation_euler = (math.pi / 2 - elevation, 0.0, 0.0)
+    scene.camera = camera
+
+    sun_data = bpy.data.lights.new("Sun", "SUN")
+    sun_data.energy = 3.0
+    # Bord d'ombre légèrement adouci
+    sun_data.angle = math.radians(4.0)
+    sun = bpy.data.objects.new("Sun", sun_data)
+    scene.collection.objects.link(sun)
+    sun.parent = rig
+    # Lumière venant du haut, de la gauche et de l'avant de l'image
+    direction = Vector((0.3, 0.35, -1.0)).normalized()
+    sun.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
+    return rig
+
+
+def create_shadow_catcher(scene):
+    # Un sol invisible qui ne garde que l'ombre du personnage
+    bpy.ops.mesh.primitive_plane_add(size=20.0, location=(0.0, 0.0, 0.0))
+    plane = bpy.context.active_object
+    plane.name = "ShadowCatcher"
+    plane.is_shadow_catcher = True
+    return plane
+
+
+def set_direction(rig, index, count):
+    # Ligne 0 : de face. Les suivantes : le personnage tourne dans le sens
+    # horaire vu de dessus, donc la caméra tourne dans le sens inverse
+    rig.rotation_euler = (0.0, 0.0, index * 2 * math.pi / count)
+
+
+def set_layer(scene, layer, meshes, shadow_catcher, ambient_strength=0.9):
+    """Prépare la scène pour une couche : "body" (le personnage) ou "shadow" (son ombre seule)."""
+    is_shadow = layer == "shadow"
+    shadow_catcher.hide_render = not is_shadow
+    # Pour l'ombre, seul le soleil éclaire : la lumière d'ambiance laisserait
+    # un voile sur toute l'image
+    background = scene.world.node_tree.nodes["Background"]
+    background.inputs["Strength"].default_value = 0.0 if is_shadow else ambient_strength
+    for mesh in meshes:
+        # Invisible pour la caméra, mais projette toujours son ombre
+        mesh.visible_camera = not is_shadow
