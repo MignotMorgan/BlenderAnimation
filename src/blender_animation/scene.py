@@ -7,6 +7,9 @@ from mathutils import Vector
 
 # Distance de la caméra : sans effet sur une vue orthographique, il suffit d'être hors du personnage
 CAMERA_DISTANCE = 20.0
+# Éclairage commun à tous les rendus : un soleil et une lumière d'ambiance
+SUN_ENERGY = 2.4
+AMBIENT_STRENGTH = 0.7
 
 
 def reset_scene():
@@ -97,7 +100,7 @@ def _enable_gpu():
     return False
 
 
-def setup_world(scene, strength=0.9):
+def setup_world(scene, strength=AMBIENT_STRENGTH):
     # Lumière d'ambiance uniforme, pour qu'aucune face ne soit noire
     world = bpy.data.worlds.new("World")
     world.use_nodes = True
@@ -137,7 +140,7 @@ def create_rig(scene, sprite_format):
     scene.camera = camera
 
     sun_data = bpy.data.lights.new("Sun", "SUN")
-    sun_data.energy = 3.0
+    sun_data.energy = SUN_ENERGY
     # Bord d'ombre légèrement adouci
     sun_data.angle = math.radians(4.0)
     sun = bpy.data.objects.new("Sun", sun_data)
@@ -164,7 +167,7 @@ def set_direction(rig, index, count):
     rig.rotation_euler = (0.0, 0.0, index * 2 * math.pi / count)
 
 
-def set_layer(scene, layer, meshes, shadow_catcher, ambient_strength=0.9):
+def set_layer(scene, layer, meshes, shadow_catcher, ambient_strength=AMBIENT_STRENGTH):
     """Prépare la scène pour une couche : "body" (le personnage) ou "shadow" (son ombre seule)."""
     is_shadow = layer == "shadow"
     shadow_catcher.hide_render = not is_shadow

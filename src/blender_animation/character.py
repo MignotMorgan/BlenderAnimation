@@ -2,9 +2,11 @@
 
 import importlib
 import sys
+from pathlib import Path
 
 import bmesh
 import bpy
+import numpy as np
 from mathutils import Matrix, Quaternion
 
 # Pour chaque os, l'os enfant qui donne sa direction. Les os absents gardent leur pose :
@@ -32,8 +34,14 @@ def mpfb_module(name):
     raise RuntimeError("MPFB is not installed: install it from extensions.blender.org (Edit > Preferences > Get Extensions)")
 
 
-def create_body(macros, height_meters):
-    """Crée un corps MPFB avec son squelette « game_engine ». Renvoie (maillage, armature)."""
+def create_body(definition, assets):
+    """Crée un corps MPFB avec son visage et son squelette « game_engine ».
+
+    assets est le dossier du pack « MakeHuman system assets » décompressé.
+    Renvoie (corps, armature, pièces du visage).
+    """
+    macros = definition["macros"]
+    height_meters = definition["heightMeters"]
     human_service = mpfb_module("services.humanservice").HumanService
     target_service = mpfb_module("services.targetservice").TargetService
 
@@ -41,8 +49,27 @@ def create_body(macros, height_meters):
     details.update(macros)
     body = human_service.create_human(macro_detail_dict=details)
     rig = human_service.add_builtin_rig(body, "game_engine")
+
+    # Le visage : MPFB ajuste chaque pièce à la forme du corps et lui donne
+    # les poids du squelette
+    parts = []
+    for folder, name, kind in (
+            ("eyes", "low-poly", "Eyes"),
+            ("eyebrows", definition["eyebrows"], "Eyebrows"),
+            ("eyelashes", definition["eyelashes"], "Eyelashes"),
+            ("teeth", "teeth_base", "Teeth"),
+            ("tongue", "tongue01", "Tongue")):
+        path = Path(assets) / folder / name / f"{name}.mhclo"
+        parts.append(human_service.add_mhclo_asset(str(path), body, asset_type=kind, subdiv_levels=0))
+    skin = Path(assets) / "skins" / definition["skin"] / f"{definition['skin']}.mhmat"
+    human_service.set_character_skin(str(skin), body, skin_type="MAKESKIN", material_instances=False)
     # Les curseurs de morphologie deviennent la forme définitive du maillage
     target_service.bake_targets(body)
+    for part in parts:
+        # Fige la forme ajustée de chaque pièce
+        if part.data.shape_keys:
+            bpy.context.view_layer.objects.active = part
+            part.shape_key_clear()
 
     # Le maillage de base contient des aides (repères d'articulations, gabarits
     # de vêtements) : on ne garde que le corps
@@ -62,10 +89,39 @@ def create_body(macros, height_meters):
     high = max(v.co.z for v in body.data.vertices)
     factor = height_meters / (high - low)
     transform = Matrix.Scale(factor, 4) @ Matrix.Translation((0.0, 0.0, -low))
-    body.data.transform(transform)
-    rig.data.transform(transform)
+    for obj in [body, rig, *parts]:
+        obj.data.transform(transform)
+    for polygon in body.data.polygons:
+        polygon.use_smooth = True
+    smooth_shape(body, height_meters)
     bpy.context.view_layer.update()
-    return body, rig
+    return body, rig, parts
+
+
+def smooth_shape(body, height_meters):
+    """Lisse le relief des tétons et de l'entrejambe (cahier des charges, § 4.3).
+
+    Les sommets de ces zones sont ramenés sur la surface que dessinent leurs
+    voisins : la poitrine et le bassin gardent leur volume, le détail disparaît.
+    """
+    unit = height_meters / 1.70
+    groups = {g.index for g in body.vertex_groups if g.name in ("nipple", "nippleTip")}
+    middle = body.vertex_groups["Mid"].index
+    crotch = min(v.co.z for v in body.data.vertices if any(g.group == middle for g in v.groups))
+
+    mesh = bmesh.new()
+    mesh.from_mesh(body.data)
+    layer = mesh.verts.layers.deform.verify()
+    zone = [
+        v for v in mesh.verts
+        if any(group in v[layer] for group in groups)
+        # L'entrejambe : une bande étroite au milieu, du bas du bassin vers l'avant
+        or (abs(v.co.x) < 0.035 * unit and v.co.z < crotch + 0.11 * unit and v.co.y < 0.02 * unit)
+    ]
+    for _ in range(40):
+        bmesh.ops.smooth_vert(mesh, verts=zone, factor=0.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+    mesh.to_mesh(body.data)
+    mesh.free()
 
 
 def import_skeleton(path):
@@ -114,7 +170,7 @@ def _turn(armature, bone, rotation):
     bpy.context.view_layer.update()
 
 
-def match_rest_pose(body, rig, skeleton):
+def match_rest_pose(meshes, rig, skeleton):
     """Donne au squelette Quaternius la pose de repos du corps MPFB.
 
     Le corps n'est pas déformé : ce sont les os de Quaternius qui tournent
@@ -162,8 +218,10 @@ def match_rest_pose(body, rig, skeleton):
     bpy.ops.object.mode_set(mode="OBJECT")
 
     # Le squelette de MPFB n'a servi qu'à donner les poids et les articulations
-    for modifier in [m for m in body.modifiers if m.type == "ARMATURE"]:
-        body.modifiers.remove(modifier)
+    for mesh in meshes:
+        for modifier in [m for m in mesh.modifiers if m.type in ("ARMATURE", "MASK")]:
+            mesh.modifiers.remove(modifier)
+        mesh.parent = None
     bpy.data.objects.remove(rig, do_unlink=True)
     return joints, corrections
 
@@ -199,8 +257,8 @@ def fit_skeleton(skeleton, joints):
     bpy.ops.object.mode_set(mode="OBJECT")
 
 
-def bind(body, skeleton):
-    """Attache le corps au squelette : les groupes de sommets prennent le nom des os."""
+def bind(body, skeleton, smooth_folds=True):
+    """Attache un maillage au squelette : les groupes de sommets prennent le nom des os."""
     for group in body.vertex_groups:
         bone = _find_bone(skeleton.data.bones, group.name)
         if bone is not None and bone.name != group.name:
@@ -211,6 +269,8 @@ def bind(body, skeleton):
     # Garde le volume des articulations pliées : sans cela, l'arrière du
     # genou et le coude s'écrasent en un pli sombre
     modifier.use_deform_preserve_volume = True
+    if not smooth_folds:
+        return
     # Lisse les plis que la peau forme en se pliant (arrière du genou, aine)
     smooth = body.modifiers.new("CorrectiveSmooth", "CORRECTIVE_SMOOTH")
     smooth.factor = 0.6
@@ -276,13 +336,62 @@ def _correct_rotations(curves, corrections):
                 point.handle_right.y = rotation[i]
 
 
-def apply_skin(body, color):
-    material = bpy.data.materials.new("Skin")
-    material.use_nodes = True
-    shader = material.node_tree.nodes["Principled BSDF"]
-    shader.inputs["Base Color"].default_value = (*color, 1.0)
-    shader.inputs["Roughness"].default_value = 0.65
-    body.data.materials.clear()
-    body.data.materials.append(material)
-    for polygon in body.data.polygons:
-        polygon.use_smooth = True
+def smooth_skin_texture(body, folder):
+    """Efface les tétons de la texture de peau : le corps est lissé (cahier des charges, § 4.3).
+
+    Le relief, lui, est lissé par smooth_shape.
+
+    La zone est retrouvée par les groupes de sommets « nipple » du corps. Elle
+    est repeinte avec la couleur de la peau qui l'entoure. La texture modifiée
+    est enregistrée à part : celle du pack n'est pas touchée.
+    """
+    node = next((n for n in body.active_material.node_tree.nodes if n.type == "TEX_IMAGE" and n.image), None)
+    if node is None:
+        return
+    image = node.image
+    width, height = image.size
+    pixels = np.empty(width * height * 4, dtype=np.float32)
+    image.pixels.foreach_get(pixels)
+    pixels = pixels.reshape(height, width, 4)
+
+    uv_layer = body.data.uv_layers.active.data
+    rows, columns = np.mgrid[0:height, 0:width]
+
+    def zone_points(names):
+        # Position, dans la texture, des sommets des groupes donnés
+        groups = {g.index for g in body.vertex_groups if g.name in names}
+        points = []
+        for polygon in body.data.polygons:
+            for loop_index in polygon.loop_indices:
+                vertex = body.data.vertices[body.data.loops[loop_index].vertex_index]
+                if any(g.group in groups for g in vertex.groups):
+                    uv = uv_layer[loop_index].uv
+                    points.append((uv.x * width, uv.y * height))
+        return np.array(points)
+
+    def repaint(points, margin):
+        if len(points) == 0:
+            return
+        center = points.mean(axis=0)
+        radius = np.linalg.norm(points - center, axis=1).max() * margin
+        distance = np.hypot(columns - center[0], rows - center[1])
+        ring = (distance > radius * 1.05) & (distance < radius * 1.5)
+        color = pixels[ring][:, :3].mean(axis=0)
+        # Bord fondu, pour ne pas voir la retouche
+        weight = np.clip((radius - distance) / (radius * 0.35), 0.0, 1.0)[..., None]
+        pixels[..., :3] = pixels[..., :3] * (1 - weight) + color * weight
+
+    # Les tétons : une zone de chaque côté du milieu de la texture
+    nipples = zone_points(("nipple", "nippleTip"))
+    if len(nipples):
+        middle = nipples[:, 0].mean()
+        repaint(nipples[nipples[:, 0] < middle], 2.2)
+        repaint(nipples[nipples[:, 0] >= middle], 2.2)
+
+    Path(folder).mkdir(parents=True, exist_ok=True)
+    smoothed = bpy.data.images.new(f"{body.name}_skin", width, height, alpha=True)
+    smoothed.pixels.foreach_set(pixels.ravel())
+    smoothed.filepath_raw = str(Path(folder) / f"{body.name}_skin.png")
+    smoothed.file_format = "PNG"
+    smoothed.save()
+    node.image = smoothed

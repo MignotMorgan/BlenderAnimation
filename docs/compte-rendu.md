@@ -6,11 +6,13 @@ Ce document suit l'évolution du projet : ce qui a été fait, les décisions pr
 
 ## État actuel
 
-Phase : **personnages de base** (cahier § 10, jalon 3). L'homme et la femme sont construits et marchent. Prochaine étape : rendre toute la bibliothèque d'animations, puis l'équipement. L'affichage dans MapIso est reporté.
+Phase : **personnages de base** (cahier § 10, jalon 3). L'homme et la femme sont construits, ont un visage et une peau, et marchent. Le rendu des autres animations est suspendu (demande du porteur de projet). Prochaine étape : l'équipement, pas à pas. L'affichage dans MapIso est reporté.
 
 ## Journal d'évolution
 
 ### 2026-12-13
+- **Visage et peau ajoutés.** Le pack « system assets » de MakeHuman (CC0) est rangé dans `sources/makehuman/`. `build_character.py` (nouvelle option `--assets`) ajoute les yeux, les sourcils, les cils, les dents, la langue et une texture de peau ; MPFB ajuste chaque pièce au corps. Le corps reste lissé : les tétons sont effacés de la texture (`smooth_skin_texture`) et le relief des tétons et de l'entrejambe est aplani (`smooth_shape`). Lumière un peu baissée, car la texture est plus claire que l'ancienne couleur unie. Nouveau script `render_portrait.py` : gros plans du visage et vues du corps, pour contrôler. Pas de cheveux : ils feront partie de l'équipement (couche à part, exigence G3).
+- Décision du porteur de projet : ne pas rendre les autres animations pour l'instant.
 - **Épaules et genou corrigés.** Cause des épaules : le corps était déformé pour prendre la pose de repos de Quaternius (bras à l'horizontale), puis figé ainsi. Désormais le corps garde sa pose d'origine ; ce sont les os de Quaternius qui tournent pour le suivre, et la même rotation est retirée de chaque image des 43 animations. Cause du genou : le pli de l'articulation s'écrasait ; l'armature conserve maintenant le volume (« preserve volume ») et un lissage correctif (« corrective smooth ») efface le pli restant.
 - **Jalon 3 : l'homme et la femme existent.** `build_character.py` crée chaque corps avec MPFB 2.0.18 (compatible avec Blender 5.3.1, vérifié), nu et lissé, puis l'attache au squelette Quaternius. La version gratuite de UAL 1 a suffi : son fichier GLB contient le squelette. Les 43 animations gratuites s'appliquent aux deux personnages. Méthode : le corps est mis dans la pose de repos de Quaternius (bras et jambes seulement), les articulations du squelette sont déplacées sur celles du corps sans changer l'orientation des os, les déplacements d'os sont retirés des animations sauf pour le bassin, mis à l'échelle des jambes (× 1,048 pour l'homme, × 0,963 pour la femme).
 - Décisions du porteur de projet : pas d'intégration dans MapIso pour l'instant ; pas de style particulier (rendu neutre conservé).
@@ -58,7 +60,9 @@ Phase : **personnages de base** (cahier § 10, jalon 3). L'homme et la femme son
 | 2026-12-13 | Blender 5.3 | Version installée |
 | 2026-12-13 | Rendu avec Cycles ; ombre à 45 % d'opacité (`shadowOpacity`) ; soleil fixe par rapport à la caméra | Cycles sait isoler l'ombre (« shadow catcher ») ; la lumière vient toujours du même côté de l'écran, comme dans le jeu |
 | 2026-12-13 | Pas d'intégration dans MapIso pour l'instant ; pas de style particulier | Réponses du porteur de projet |
-| 2026-12-13 | Homme : 1,80 m ; femme : 1,70 m ; peau unie, sans texture ; réglages dans `config/characters.json` | Même échelle pour tous (cahier § 6.4) ; les textures de peau MakeHuman ne sont pas fournies avec l'extension |
+| 2026-12-13 | Homme : 1,80 m ; femme : 1,70 m ; réglages dans `config/characters.json` | Même échelle pour tous (cahier § 6.4) |
+| 2026-12-13 | Visage et peau : pack « system assets » de MakeHuman ; tétons effacés de la texture, relief lissé | CC0, prévu pour le maillage MPFB : chaque pièce s'ajuste seule au corps |
+| 2026-12-13 | Les autres animations ne sont pas rendues pour l'instant | Demande du porteur de projet |
 | 2026-12-13 | Le corps MPFB n'est jamais déformé à la construction : le squelette Quaternius prend sa pose de repos (bras, mains, jambes), et les animations sont corrigées d'autant | Déformer le corps abîmait les épaules ; ses poids sont faits pour sa propre pose |
 | 2026-12-13 | Armature avec conservation du volume, suivie d'un lissage correctif | Évite l'écrasement et les plis sombres des genoux et des coudes pliés |
 | 2026-12-13 | Nom des planches : `<personnage>_<couche>_<animation>_<taille>_<n>.png` | `<n>` numérote les planches quand une animation dépasse 4 096 px |
@@ -71,7 +75,7 @@ Phase : **personnages de base** (cahier § 10, jalon 3). L'homme et la femme son
 - [ ] Acheter les versions complètes de Quaternius UAL 1 et UAL 2 (pour avoir toutes les animations ; le squelette de la version gratuite suffit)
 - [x] Répondre aux questions ouvertes (cahier § 9)
 - [x] Préciser : poitrine de la femme lissée (oui)
-- [ ] Vérifier MPFB avec Blender 5.3 au banc d'essai
+- [x] Vérifier MPFB avec Blender 5.3 au banc d'essai
 - [ ] Choisir l'emballage pour Steam (Electron, Tauri…)
 - [ ] Retirer toutes les images temporaires avant toute sortie
 - [x] Créer un registre des licences (`docs/licences.md`)
@@ -82,7 +86,8 @@ Phase : **personnages de base** (cahier § 10, jalon 3). L'homme et la femme son
 - [x] Écrire le script du banc d'essai et rendre la marche
 - [x] Créer l'homme et la femme (MPFB + squelette Quaternius)
 - [ ] Afficher les planches dans MapIso (reporté par le porteur de projet)
-- [ ] Rendre les 43 animations gratuites pour l'homme et la femme
+- [ ] Rendre les 43 animations gratuites pour l'homme et la femme (suspendu)
 - [x] Corriger les épaules et le pli du genou
-- [ ] Ajouter des yeux, des cheveux et une texture de peau (pack « system assets » de MakeHuman, CC0)
+- [x] Ajouter le visage (yeux, sourcils, cils, dents, langue) et une texture de peau (pack « system assets » de MakeHuman, CC0)
+- [ ] Cheveux : à demander avec l'équipement (cahier § 8)
 - [ ] Lancer `render_test.bat` sur le PC (vérifie Blender 5.3 et la carte graphique)

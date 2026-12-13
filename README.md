@@ -16,7 +16,8 @@ JSON), décrit au § 6.5 du cahier des charges.
 - `config/sprite_format.json` : le format des sprites (cadre, échelle, caméra, tailles, directions).
 - `build_character.py` : construit un personnage (corps MPFB + squelette Quaternius).
 - `render_sprites.py` : rend une animation en planches de sprites.
-- `config/characters.json` : la morphologie, la taille et la couleur de peau des personnages.
+- `render_portrait.py` : rend des gros plans d'un personnage (visage, corps de face et de dos), pour contrôler.
+- `config/characters.json` : la morphologie, la taille, la peau et le visage des personnages.
 - `src/blender_animation/` : le personnage (`character.py`), la scène (`scene.py`), les planches (`sheets.py`), l'aperçu (`preview.py`), le format (`sprite_format.py`).
 - `sources/` : les ressources téléchargées (Quaternius, MPFB…). Hors de git.
 - `characters/` : les personnages construits (.blend). Hors de git.
@@ -27,16 +28,18 @@ JSON), décrit au § 6.5 du cahier des charges.
 - Blender 5.3, avec l'extension MPFB pour construire les personnages.
 - L'archive gratuite de Quaternius (Universal Animation Library, Standard), décompressée
   dans `sources/quaternius/`.
+- Le pack « system assets » de MakeHuman (CC0), décompressé dans `sources/makehuman/` :
+  https://static.makehumancommunity.org/assets/assetpacks.html
 
 ## Construire un personnage
 
 ```
-blender --background --python build_character.py -- --character homme --skeleton <UAL1_Standard.glb>
+blender --background --python build_character.py -- --character homme --skeleton <UAL1_Standard.glb> --assets sources/makehuman
 ```
 
-Le script crée le corps avec MPFB (réglages dans `config/characters.json`), le met dans
-la pose de repos du squelette Quaternius, ajuste les articulations du squelette à celles
-du corps, puis enregistre `characters/<personnage>.blend` avec toutes les animations.
+Le script crée le corps avec MPFB (réglages dans `config/characters.json`), lui ajoute
+le visage et la peau du pack MakeHuman, adapte le squelette Quaternius à la pose et aux
+articulations du corps, corrige les animations d'autant, puis enregistre `characters/<personnage>.blend` avec toutes les animations.
 Il demande l'extension MPFB (Édition > Préférences > Obtenir des extensions).
 
 ## Rendre une animation

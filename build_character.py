@@ -2,9 +2,10 @@
 
 Usage:
     blender --background --python build_character.py -- \\
-        --character homme --skeleton sources/quaternius/.../UAL1_Standard.glb
+        --character homme --skeleton sources/quaternius/.../UAL1_Standard.glb --assets sources/makehuman
 
-Requires the MPFB extension (https://extensions.blender.org/add-ons/mpfb/).
+Requires the MPFB extension (https://extensions.blender.org/add-ons/mpfb/) and the
+MakeHuman system assets pack, unzipped (https://static.makehumancommunity.org/assets/assetpacks.html).
 """
 
 import argparse
@@ -25,6 +26,7 @@ def parse_arguments():
     parser = argparse.ArgumentParser(description="Build a character bound to the Quaternius skeleton.")
     parser.add_argument("--character", required=True, help="name in config/characters.json, e.g. homme")
     parser.add_argument("--skeleton", required=True, help="Quaternius glTF/GLB file (skeleton and animations)")
+    parser.add_argument("--assets", required=True, help="unzipped MakeHuman system assets pack (eyes, skins...)")
     parser.add_argument("--output", default=str(ROOT / "characters"), help="folder of the .blend files")
     parser.add_argument("--config", default=str(ROOT / "config" / "characters.json"))
     return parser.parse_args(arguments)
@@ -41,25 +43,29 @@ def main():
     scene = bpy.context.scene
     scene.render.fps = 30
 
-    body, rig = character.create_body(definition["macros"], definition["heightMeters"])
+    body, rig, parts = character.create_body(definition, arguments.assets)
     skeleton = character.import_skeleton(arguments.skeleton)
 
     # Hauteur du bassin avant et après : c'est le rapport des longueurs de jambes
     pelvis = skeleton.data.bones["pelvis"]
     pelvis_before = (skeleton.matrix_world @ pelvis.head_local).z
 
-    joints, corrections = character.match_rest_pose(body, rig, skeleton)
+    joints, corrections = character.match_rest_pose([body, *parts], rig, skeleton)
     character.fit_skeleton(skeleton, joints)
     character.bind(body, skeleton)
+    for part in parts:
+        character.bind(part, skeleton, smooth_folds=False)
 
     pelvis_after = (skeleton.matrix_world @ skeleton.data.bones["pelvis"].head_local).z
     character.adapt_actions(pelvis_after / pelvis_before, corrections)
-    character.apply_skin(body, config["skinColor"])
 
     body.name = arguments.character
-    skeleton.name = f"{arguments.character}_skeleton"
     folder = Path(arguments.output)
+    character.smooth_skin_texture(body, folder / "textures")
+    skeleton.name = f"{arguments.character}_skeleton"
     folder.mkdir(parents=True, exist_ok=True)
+    # Les textures voyagent avec le fichier
+    bpy.ops.file.pack_all()
     path = folder / f"{arguments.character}.blend"
     bpy.ops.wm.save_as_mainfile(filepath=str(path))
     print(f"\nDone: {path}")

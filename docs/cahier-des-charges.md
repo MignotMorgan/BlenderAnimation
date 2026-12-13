@@ -1,6 +1,6 @@
 # Cahier des charges : Blender Animation, générateur de sprites isométriques
 
-- **Version** : 0.6, 13 décembre 2026
+- **Version** : 0.7, 13 décembre 2026
 - **Statut** : en cours de cadrage. Les sections marquées « À décider » attendent une réponse.
 - **Journal et liste à faire** : voir `compte-rendu.md` dans le même dossier.
 
@@ -70,6 +70,8 @@ Raisons :
 3. Rien n'est payé ni verrouillé : si le style ne convient pas, on bascule vers l'option D ou F en gardant le même pipeline.
 
 Le mannequin fourni avec Quaternius UAL peut servir aux **essais** du pipeline, avant que les personnages MPFB soient prêts.
+
+**Visage et peau** (13 décembre 2026) : yeux, sourcils, cils, dents, langue et texture de peau viennent du pack officiel « system assets » de MakeHuman (CC0, registre des licences). Le corps reste lissé : tétons effacés de la texture, relief des tétons et de l'entrejambe aplani. Les cheveux ne font pas partie du corps de base : ce sont une couche d'équipement (§ 8).
 
 **Style des personnages** (décision du 13 décembre 2026) : **pas de style particulier**. Le rendu reste neutre : éclairage simple, couleurs des matériaux, sans contours ni réduction en pixels.
 

@@ -1,13 +1,37 @@
 {
-  "skinColor": [0.42, 0.25, 0.17],
+  "comment": "skin, eyebrows and eyelashes are folder names in the MakeHuman system assets pack",
   "characters": {
     "homme": {
-      "heightMeters": 1.80,
-      "macros": { "gender": 1.0, "age": 0.5, "muscle": 0.6, "weight": 0.5, "proportions": 0.5, "height": 0.5, "cupsize": 0.5, "firmness": 0.5 }
+      "heightMeters": 1.8,
+      "macros": {
+        "gender": 1.0,
+        "age": 0.5,
+        "muscle": 0.6,
+        "weight": 0.5,
+        "proportions": 0.5,
+        "height": 0.5,
+        "cupsize": 0.5,
+        "firmness": 0.5
+      },
+      "skin": "young_caucasian_male",
+      "eyebrows": "eyebrow001",
+      "eyelashes": "eyelashes01"
     },
     "femme": {
-      "heightMeters": 1.70,
-      "macros": { "gender": 0.0, "age": 0.5, "muscle": 0.5, "weight": 0.5, "proportions": 0.5, "height": 0.5, "cupsize": 0.5, "firmness": 0.6 }
+      "heightMeters": 1.7,
+      "macros": {
+        "gender": 0.0,
+        "age": 0.5,
+        "muscle": 0.5,
+        "weight": 0.5,
+        "proportions": 0.5,
+        "height": 0.5,
+        "cupsize": 0.5,
+        "firmness": 0.6
+      },
+      "skin": "young_caucasian_female",
+      "eyebrows": "eyebrow006",
+      "eyelashes": "eyelashes01"
     }
   }
 }
