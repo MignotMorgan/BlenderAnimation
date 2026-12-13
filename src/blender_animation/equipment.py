@@ -167,48 +167,69 @@ def create_fitted(body, name, definition):
     return piece
 
 
+def _smooth_step(low, high, value):
+    amount = min(1.0, max(0.0, (value - low) / (high - low)))
+    return amount * amount * (3.0 - 2.0 * amount)
+
+
+def _islands(vertices):
+    """Numéro de nappe de chaque sommet : les sommets reliés entre eux ont le même."""
+    chosen = set(vertices)
+    numbers = {}
+    for vertex in vertices:
+        if vertex in numbers:
+            continue
+        number = len(set(numbers.values()))
+        stack = [vertex]
+        numbers[vertex] = number
+        while stack:
+            current = stack.pop()
+            for edge in current.link_edges:
+                other = edge.other_vert(current)
+                if other in chosen and other not in numbers:
+                    numbers[other] = number
+                    stack.append(other)
+    return numbers
+
+
 def drape_front_locks(hair, body, skeleton, locks):
     """Ramène les côtés d'une chevelure longue vers l'avant, sur la poitrine.
 
     Les coiffures du pack tombent entièrement dans le dos. De chaque côté, la
     bande extérieure de la chevelure (au-delà de « splitMeters » de l'axe) est
-    détachée à la hauteur de l'épaule, puis couchée sur le devant du corps :
-    elle part de la clavicule et descend sur le sein.
-    « lengthMeters » est la longueur de la mèche, « widthMeters » sa largeur.
-    Les sommets déplacés prennent les poids du corps qu'ils recouvrent : la
-    mèche suit le buste dans les animations.
+    copiée sous l'oreille, et la copie suit un nouveau tracé : elle longe le cou,
+    passe devant l'épaule et descend sur le sein. « lengthMeters » est la
+    longueur de la mèche sous l'oreille, « widthMeters » sa largeur,
+    « waveMeters » l'ampleur de ses ondulations. Chaque nappe de la coiffure
+    devient un brin un peu différent des autres (longueur, ondulation). Les
+    sommets déplacés prennent les poids du corps qu'ils recouvrent : la mèche
+    suit le buste dans les animations.
     """
     split = locks["splitMeters"]
     length = locks["lengthMeters"]
     width = locks["widthMeters"]
+    wave = locks.get("waveMeters", 0.006)
     gap = locks.get("offsetMeters", 0.008)
     bones = skeleton.data.bones
     toes = bones["ball_l"].head_local - bones["foot_l"].head_local
     front = 1.0 if toes.y > 0.0 else -1.0
-    # La mèche est coupée au-dessus de l'épaule et repart de la clavicule,
-    # là où tombent les cheveux qui encadrent le cou
-    cut = bones["clavicle_l"].head_local.z + 0.04
-    start = cut - 0.03
+    # La mèche se détache à la hauteur de l'oreille
+    top = bones["Head"].head_local.z + 0.02
 
     mesh = bmesh.new()
     mesh.from_mesh(hair.data)
     low = min(vertex.co.z for vertex in mesh.verts)
     outer = max(abs(vertex.co.x) for vertex in mesh.verts)
-    # Découpe la bande : deux plans verticaux, un plan horizontal, puis les
-    # bords de la bande sont séparés du reste de la chevelure
-    for point, normal in ((Vector((-split, 0.0, 0.0)), Vector((1.0, 0.0, 0.0))),
-                          (Vector((split, 0.0, 0.0)), Vector((1.0, 0.0, 0.0))),
-                          (Vector((0.0, 0.0, cut)), Vector((0.0, 0.0, 1.0)))):
+    # Coupe la chevelure le long de la limite de la bande
+    for side in (-1.0, 1.0):
         geometry = list(mesh.verts) + list(mesh.edges) + list(mesh.faces)
-        bmesh.ops.bisect_plane(mesh, geom=geometry, plane_co=point, plane_no=normal, dist=1e-5)
-
-    def in_lock(face):
-        center = face.calc_center_median()
-        return abs(center.x) > split and center.z < cut
-
-    border = [edge for edge in mesh.edges
-              if len({in_lock(face) for face in edge.link_faces}) == 2]
-    bmesh.ops.split_edges(mesh, edges=border)
+        bmesh.ops.bisect_plane(mesh, geom=geometry, plane_co=Vector((side * split, 0.0, 0.0)),
+                               plane_no=Vector((1.0, 0.0, 0.0)), dist=1e-5)
+    # La bande est copiée : la chevelure du dos reste entière, vue de dos comme de profil
+    band = [face for face in mesh.faces
+            if abs(face.calc_center_median().x) > split and all(vertex.co.z < top for vertex in face.verts)]
+    copy = bmesh.ops.duplicate(mesh, geom=band)["geom"]
+    candidates = [element for element in copy if isinstance(element, bmesh.types.BMVert)]
 
     body_mesh = bmesh.new()
     body_mesh.from_mesh(body.data)
@@ -219,35 +240,83 @@ def drape_front_locks(hair, body, skeleton, locks):
         nearest.insert(vertex.co, vertex.index)
     nearest.balance()
 
-    candidates = [vertex for vertex in mesh.verts
-                  if vertex.link_faces and all(in_lock(face) for face in vertex.link_faces)]
-    # Les nappes superposées de la chevelure gardent leur écart : la plus
-    # proche de la nuque reste la plus proche du corps
-    nape = min((-front * vertex.co.y for vertex in candidates), default=0.0)
-    moved = []
+    def chest(x, z):
+        """Profondeur du devant du corps en (x, z), ou None hors du corps."""
+        hit = surface.ray_cast(Vector((x, front * 1.0, z)), Vector((0.0, -front, 0.0)))[0]
+        return None if hit is None else hit.y
+
+    def center(along):
+        """Axe de la mèche, vu de face : elle se rapproche un peu du milieu en descendant."""
+        return 0.1 - 0.015 * along
+
+    if not candidates:
+        mesh.free()
+        body_mesh.free()
+        return
+    # Au-dessus de l'épaule, la mèche n'a pas de corps derrière elle : sa
+    # profondeur va en ligne droite de l'oreille au premier point de la clavicule
+    ear = sorted(-front * vertex.co.y for vertex in candidates if vertex.co.z > top - 0.03)
+    ear_depth = -front * ear[len(ear) // 2] if ear else 0.0
+    shoulder = None
+    for step in range(200):
+        along = step / 200.0
+        depth = chest(center(along), top - along * length)
+        if depth is not None:
+            shoulder = (along, depth + front * gap)
+            break
+
+    def beside_neck(along):
+        if shoulder is None or along >= shoulder[0]:
+            return None if shoulder is None else shoulder[1]
+        return ear_depth + (shoulder[1] - ear_depth) * along / shoulder[0]
+
+    # Les nappes superposées gardent leur écart, et chacune devient un brin
+    nape = min(-front * vertex.co.y for vertex in candidates)
+    strands = _islands(candidates)
+    moved = {}
     for vertex in candidates:
         side = 1.0 if vertex.co.x > 0.0 else -1.0
         across = (abs(vertex.co.x) - split) / (outer - split)
-        along = (cut - vertex.co.z) / (cut - low)
-        # Position sur le devant : la mèche descend droit et s'affine vers la pointe
-        x = side * (0.105 - 0.02 * along + (across - 0.5) * width * (1.0 - 0.6 * along * along))
-        z = start - along * length
-        hit = surface.ray_cast(Vector((x, front * 1.0, z)), Vector((0.0, -front, 0.0)))[0]
-        if hit is None:
-            continue
-        depth = gap + 0.12 * (-front * vertex.co.y - nape)
-        vertex.co = Vector((x, hit.y + front * depth, z))
-        moved.append(vertex)
+        along = (top - vertex.co.z) / (top - low)
+        strand = strands[vertex]
+        # Chaque brin a sa longueur, son décalage et sa phase d'ondulation
+        shorter = 1.0 - 0.04 * (strand * 7 % 5)
+        shift = 0.004 * ((strand * 5 % 7) - 3)
+        ripple = wave * math.sin(along * 5.0 * math.pi + strand * 1.7) * _smooth_step(0.15, 0.4, along)
+        thin = 1.0 - 0.75 * along ** 1.5
+        x = side * (center(along) + shift * along + ripple + (across - 0.5) * width * thin)
+        z = top - along * length * shorter
+        depth = chest(x, z)
+        if depth is None:
+            depth = beside_neck(along)
+            if depth is None:
+                continue
+        else:
+            depth += front * gap
+        depth += front * 0.12 * (-front * vertex.co.y - nape)
+        amount = _smooth_step(0.0, 0.3, along)
+        vertex.co = vertex.co.lerp(Vector((x, depth, z)), amount)
+        moved[vertex] = amount
+    # Près du cou et de l'épaule, la mèche reste à la surface du corps
+    for vertex in moved:
+        point, normal, _, distance = surface.find_nearest(vertex.co)
+        if (vertex.co - point).dot(normal) < 0.0 or distance < gap * 0.5:
+            vertex.co = point + normal * gap
 
     # Poids : ceux du corps recouvert, sans les bras (la mèche ne suit pas le bras)
     layer = mesh.verts.layers.deform.verify()
     body_layer = body_mesh.verts.layers.deform.verify()
     body_groups = {group.index: group.name for group in body.vertex_groups}
     hair_groups = {group.name: group.index for group in hair.vertex_groups}
-    for vertex in moved:
+    for vertex, amount in moved.items():
+        if amount < 0.5:
+            continue
         source = body_mesh.verts[nearest.find(vertex.co)[1]]
         weights = {body_groups[group]: weight for group, weight in source[body_layer].items()
                    if not body_groups[group].startswith(("upperarm", "lowerarm", "hand"))}
+        if vertex.co.z > bones["neck_01"].head_local.z:
+            # Le long du cou, la mèche suit la tête
+            weights = {"Head": 1.0}
         if not weights:
             continue
         vertex[layer].clear()
@@ -256,7 +325,7 @@ def drape_front_locks(hair, body, skeleton, locks):
                 hair_groups[name] = hair.vertex_groups.new(name=name).index
             vertex[layer][hair_groups[name]] = weight
     body_mesh.free()
-    chosen = set(moved)
+    chosen = {vertex for vertex, amount in moved.items() if amount > 0.5}
 
     def in_lock_moved(face):
         return all(vertex in chosen for vertex in face.verts)
