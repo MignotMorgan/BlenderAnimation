@@ -13,7 +13,21 @@
         "cupsize": 0.5,
         "firmness": 0.5
       },
-      "targets": {},
+      "targets": {
+        "torso-muscle-pectoral-incr": 0.5,
+        "torso-muscle-dorsi-incr": 0.5,
+        "torso-vshape-incr": 0.4,
+        "l-upperarm-shoulder-muscle-incr": 0.5,
+        "l-upperarm-muscle-incr": 0.5,
+        "l-lowerarm-muscle-incr": 0.3,
+        "l-upperleg-muscle-incr": 0.4,
+        "l-lowerleg-muscle-incr": 0.3,
+        "r-upperarm-shoulder-muscle-incr": 0.5,
+        "r-upperarm-muscle-incr": 0.5,
+        "r-lowerarm-muscle-incr": 0.3,
+        "r-upperleg-muscle-incr": 0.4,
+        "r-lowerleg-muscle-incr": 0.3
+      },
       "skin": "young_caucasian_male",
       "eyebrows": "eyebrow001",
       "eyelashes": "eyelashes01"
@@ -25,16 +39,22 @@
         "age": 0.5,
         "muscle": 0.55,
         "weight": 0.36,
-        "proportions": 0.5,
+        "proportions": 0.6,
         "height": 0.5,
-        "cupsize": 0.5,
-        "firmness": 0.6
+        "cupsize": 0.65,
+        "firmness": 0.8
       },
       "targets": {
         "hip-scale-horiz-decr": 0.7,
         "l-upperleg-scale-horiz-decr": 0.3,
         "r-upperleg-scale-horiz-decr": 0.3,
-        "buttocks-volume-decr": 0.2
+        "buttocks-volume-decr": 0.2,
+        "measure-waist-circ-decr": 0.4,
+        "head-oval": 0.4,
+        "head-fat-decr": 0.3,
+        "chin-width-decr": 0.4,
+        "l-cheek-volume-decr": 0.2,
+        "r-cheek-volume-decr": 0.2
       },
       "skin": "young_caucasian_female",
       "eyebrows": "eyebrow006",
