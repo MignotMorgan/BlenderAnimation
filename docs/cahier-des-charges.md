@@ -103,7 +103,7 @@ Conséquences :
 ### 5.3 Proposition technique
 
 - **Le squelette commun est celui de Quaternius UAL.** Les corps MPFB de l'homme et de la femme sont attachés à ce squelette (poids de peau transférés), au lieu d'utiliser le rig MPFB ou le rig automatique de Mixamo. Ainsi, toutes les animations UAL s'appliquent directement aux deux personnages, sans conversion.
-- **Réalisé le 13 décembre 2026** (`build_character.py`) : le squelette est ajusté à chaque personnage. Ses articulations sont déplacées sur celles du corps, en gardant le nom et l'orientation de chaque os. Les animations ne gardent que les rotations, plus le déplacement du bassin, mis à l'échelle des jambes. Une animation sert ainsi à l'homme et à la femme.
+- **Réalisé le 13 décembre 2026** (`build_character.py`) : le squelette est ajusté à chaque personnage. Le corps garde sa pose de repos ; les os du squelette tournent pour suivre ses bras et ses jambes, et leurs articulations sont déplacées sur celles du corps, en gardant le nom de chaque os. Les animations sont corrigées de cette rotation ; elles ne gardent que les rotations, plus le déplacement du bassin, mis à l'échelle des jambes. Une animation sert ainsi à l'homme et à la femme.
 - Le squelette contenu dans la version gratuite (fichier GLB) suffit : la version « Source » n'est utile que pour obtenir toutes les animations.
 - Chaque animation est rangée dans une **bibliothèque** (un fichier par animation), avec : nom, nombre d'images, durée, boucle ou non, « sur place » (in place) obligatoire, car c'est le moteur qui déplace le personnage.
 
