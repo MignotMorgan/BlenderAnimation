@@ -1,0 +1,13 @@
+{
+  "skinColor": [0.42, 0.25, 0.17],
+  "characters": {
+    "homme": {
+      "heightMeters": 1.80,
+      "macros": { "gender": 1.0, "age": 0.5, "muscle": 0.6, "weight": 0.5, "proportions": 0.5, "height": 0.5, "cupsize": 0.5, "firmness": 0.5 }
+    },
+    "femme": {
+      "heightMeters": 1.70,
+      "macros": { "gender": 0.0, "age": 0.5, "muscle": 0.5, "weight": 0.5, "proportions": 0.5, "height": 0.5, "cupsize": 0.5, "firmness": 0.6 }
+    }
+  }
+}

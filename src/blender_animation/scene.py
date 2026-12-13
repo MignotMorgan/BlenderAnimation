@@ -19,8 +19,16 @@ def reset_scene():
 
 
 def import_character(path):
-    """Importe un fichier glTF/GLB et renvoie (armature, maillages)."""
-    bpy.ops.import_scene.gltf(filepath=str(path))
+    """Charge un personnage (.blend construit par build_character.py, ou glTF/GLB) et renvoie (armature, maillages)."""
+    if str(path).lower().endswith(".blend"):
+        with bpy.data.libraries.load(str(path)) as (source, target):
+            target.objects = list(source.objects)
+            # Toutes les animations, même celles qu'aucun objet n'utilise
+            target.actions = list(source.actions)
+        for obj in target.objects:
+            bpy.context.scene.collection.objects.link(obj)
+    else:
+        bpy.ops.import_scene.gltf(filepath=str(path))
     armature = next((o for o in bpy.context.scene.objects if o.type == "ARMATURE"), None)
     if armature is None:
         raise RuntimeError(f"No armature found in {path}")

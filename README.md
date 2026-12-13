@@ -14,21 +14,35 @@ JSON), décrit au § 6.5 du cahier des charges.
 ## Organisation
 
 - `config/sprite_format.json` : le format des sprites (cadre, échelle, caméra, tailles, directions).
-- `render_sprites.py` : le script à lancer.
-- `src/blender_animation/` : la scène (`scene.py`), les planches (`sheets.py`), l'aperçu (`preview.py`), le format (`sprite_format.py`).
+- `build_character.py` : construit un personnage (corps MPFB + squelette Quaternius).
+- `render_sprites.py` : rend une animation en planches de sprites.
+- `config/characters.json` : la morphologie, la taille et la couleur de peau des personnages.
+- `src/blender_animation/` : le personnage (`character.py`), la scène (`scene.py`), les planches (`sheets.py`), l'aperçu (`preview.py`), le format (`sprite_format.py`).
 - `sources/` : les ressources téléchargées (Quaternius, MPFB…). Hors de git.
+- `characters/` : les personnages construits (.blend). Hors de git.
 - `output/` : les images produites. Hors de git.
 
 ## Prérequis
 
-- Blender 5.3.
+- Blender 5.3, avec l'extension MPFB pour construire les personnages.
 - L'archive gratuite de Quaternius (Universal Animation Library, Standard), décompressée
   dans `sources/quaternius/`.
+
+## Construire un personnage
+
+```
+blender --background --python build_character.py -- --character homme --skeleton <UAL1_Standard.glb>
+```
+
+Le script crée le corps avec MPFB (réglages dans `config/characters.json`), le met dans
+la pose de repos du squelette Quaternius, ajuste les articulations du squelette à celles
+du corps, puis enregistre `characters/<personnage>.blend` avec toutes les animations.
+Il demande l'extension MPFB (Édition > Préférences > Obtenir des extensions).
 
 ## Rendre une animation
 
 ```
-blender --background --python render_sprites.py -- --source <fichier.glb> --animation Walk_Loop --character mannequin
+blender --background --python render_sprites.py -- --source <characters/homme.blend ou fichier.glb> --animation Walk_Loop --character mannequin
 ```
 
 Sous Windows, `render_test.bat` lance ce rendu pour la marche du mannequin.

@@ -1,0 +1,70 @@
+"""Build a character: a MPFB body bound to the Quaternius skeleton, saved with its animations.
+
+Usage:
+    blender --background --python build_character.py -- \\
+        --character homme --skeleton sources/quaternius/.../UAL1_Standard.glb
+
+Requires the MPFB extension (https://extensions.blender.org/add-ons/mpfb/).
+"""
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT / "src"))
+
+import bpy  # noqa: E402
+
+from blender_animation import character  # noqa: E402
+
+
+def parse_arguments():
+    arguments = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    parser = argparse.ArgumentParser(description="Build a character bound to the Quaternius skeleton.")
+    parser.add_argument("--character", required=True, help="name in config/characters.json, e.g. homme")
+    parser.add_argument("--skeleton", required=True, help="Quaternius glTF/GLB file (skeleton and animations)")
+    parser.add_argument("--output", default=str(ROOT / "characters"), help="folder of the .blend files")
+    parser.add_argument("--config", default=str(ROOT / "config" / "characters.json"))
+    return parser.parse_args(arguments)
+
+
+def main():
+    arguments = parse_arguments()
+    config = json.loads(Path(arguments.config).read_text(encoding="utf-8"))
+    definition = config["characters"][arguments.character]
+
+    # Scène vide, mais les extensions de l'utilisateur (MPFB) restent chargées
+    for obj in list(bpy.data.objects):
+        bpy.data.objects.remove(obj, do_unlink=True)
+    scene = bpy.context.scene
+    scene.render.fps = 30
+
+    body, rig = character.create_body(definition["macros"], definition["heightMeters"])
+    skeleton = character.import_skeleton(arguments.skeleton)
+
+    # Hauteur du bassin avant et après : c'est le rapport des longueurs de jambes
+    pelvis = skeleton.data.bones["pelvis"]
+    pelvis_before = (skeleton.matrix_world @ pelvis.head_local).z
+
+    joints = character.match_rest_pose(body, rig, skeleton)
+    character.fit_skeleton(skeleton, joints)
+    character.bind(body, skeleton)
+
+    pelvis_after = (skeleton.matrix_world @ skeleton.data.bones["pelvis"].head_local).z
+    character.adapt_actions(pelvis_after / pelvis_before)
+    character.apply_skin(body, config["skinColor"])
+
+    body.name = arguments.character
+    skeleton.name = f"{arguments.character}_skeleton"
+    folder = Path(arguments.output)
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / f"{arguments.character}.blend"
+    bpy.ops.wm.save_as_mainfile(filepath=str(path))
+    print(f"\nDone: {path}")
+    print(f"Height: {definition['heightMeters']} m, pelvis ratio: {pelvis_after / pelvis_before:.3f}, animations: {len(bpy.data.actions)}")
+
+
+if __name__ == "__main__":
+    main()

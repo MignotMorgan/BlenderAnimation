@@ -1,5 +1,6 @@
 # Ressources téléchargées et images produites : hors de git
 /sources/
 /output/
+/characters/
 __pycache__/
 *.blend1
