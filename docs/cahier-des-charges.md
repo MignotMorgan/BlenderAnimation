@@ -1,6 +1,6 @@
 # Cahier des charges : Blender Animation, générateur de sprites isométriques
 
-- **Version** : 0.10, 13 décembre 2026
+- **Version** : 0.11, 14 décembre 2026
 - **Statut** : en cours de cadrage. Les sections marquées « À décider » attendent une réponse.
 - **Journal et liste à faire** : voir `compte-rendu.md` dans le même dossier.
 
@@ -140,6 +140,7 @@ Rappel de la règle du rectangle, pour une entité de `width` cases de large et 
 - **Une case mesure 1,65 m de côté.** Un homme de 1,80 m a alors la tête vers y = 40 : environ 40 pixels de marge pour les cheveux, un casque, un petit saut.
 - **Même échelle pour tous les personnages** : la femme (1,70 m) paraît plus petite que l'homme. On n'agrandit jamais un personnage pour remplir son cadre.
 - **Ce qui dépasse du carré est coupé** (épée levée, bras tendu, cape, saut). L'outil **signale automatiquement** chaque image dont des pixels touchent le bord. On décide ensuite au cas par cas : garder, remplacer l'animation, ou revoir l'échelle.
+- **Cadre agrandi pour les gestes amples** (décidé le 14 décembre 2026). Une animation qui déborde, comme une attaque à l'épée, peut être rendue dans un cadre plus grand : `config/animations.json` lui donne un facteur (`frameScale`, par exemple 1,5). Le personnage garde exactement sa taille en pixels ; seul le cadre grandit, de la même marge de chaque côté. Avec 1,5 : référence 768 × 768, planches livrées 384 et 192, pieds en (384, 512). Le JSON de l'animation donne pour chaque taille le cadre (`frameSize`), les pieds (`feet`) et la largeur d'une case (`tileSize`, inchangée) : MapIso place l'image d'après les pieds, il n'a rien d'autre à savoir.
 
 ### 6.5 Contrat d'échange avec MapIso
 
@@ -267,7 +268,7 @@ Décidé le 13 décembre 2026. Pour le rendu, un outil et une arme sont la même
 - Chaque objet déclare sa prise ; chaque animation déclare les prises qu'elle accepte. Un objet n'est rendu que pour les animations de sa prise.
 - Les animations gratuites actuelles couvrent l'épée à une main, le pistolet, la torche et quelques gestes d'outil. Les animations à deux mains et avec bouclier restent **à trouver** (versions complètes de Quaternius UAL, à vérifier ; licence à contrôler comme toujours).
 
-**Objet rangé.** Quand il n'est pas en main, l'objet reste **visible sur le personnage**. Chaque objet déclare son point de rangement : hanche gauche, hanche droite ou dos. Il y est fixé à l'os du bassin ou du dos et posé sur l'enveloppe maximale (§ 8.2), pour ne jamais être traversé par le vêtement. Avec un pardessus, l'objet rangé se dessine par-dessus. Il n'y a pas d'animation pour dégainer : le passage de « rangé » à « en main » est immédiat.
+**Objet rangé.** Quand il n'est pas en main, l'objet reste **visible sur le personnage**. Chaque objet déclare son point de rangement : hanche gauche, hanche droite ou dos. Il y est fixé à l'os du bassin ou du dos. Il était d'abord prévu de le poser sur l'enveloppe maximale (§ 8.2) ; depuis le 14 décembre 2026 il est posé à **5 cm du corps** (`marginMeters`, réglable par objet) : à 13 cm il flottait loin du corps sans vêtement épais, et comme sa couche est dessinée par-dessus les vêtements, il ne peut de toute façon pas être traversé à l'image. Avec un pardessus, l'objet rangé se dessine par-dessus. Il n'y a pas d'animation pour dégainer : le passage de « rangé » à « en main » est immédiat.
 
 **Images.** Un objet, en main comme rangé, a deux images, « derrière » et « devant », comme le pardessus (§ 8.3). Le cache de l'image « devant » est le corps à l'enveloppe maximale ; la faible marge aux mains laisse les doigts se refermer sur le manche, avec ou sans gants.
 

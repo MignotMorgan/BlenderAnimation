@@ -10,6 +10,13 @@ Phase : **personnages de base** (cahier § 10, jalon 3). L'homme et la femme son
 
 ## Journal d'évolution
 
+### 2026-12-14
+
+- **Rendu complet sur le PC** (13/12 au soir) : marche, garde et attaque à l'épée pour la femme et l'homme, 8 directions, sans erreur (environ 6 minutes par animation avec 14 à 15 couches). Une erreur trouvée et corrigée : l'ordre des deux objets en main (`heldOrder`) était le même pour toutes les directions.
+- **Cadre agrandi pour les attaques** (choix du porteur de projet) : l'épée sortait du cadre sur un quart des images de l'attaque. `Sword_Attack` est maintenant rendue dans un cadre 1,5 fois plus grand (768, livré en 384 et 192), le personnage gardant sa taille. Réglage par animation dans `config/animations.json` (`frameScale`).
+- **Objets rangés rapprochés à 5 cm** (choix du porteur de projet) au lieu des 13 cm de l'enveloppe : ils flottaient loin du corps.
+- Constat à traiter : la jupe de la femme sort de l'enveloppe de 13 cm en posture de combat (15,5 cm en garde, 22,9 cm en attaque).
+
 ### 2026-12-13
 
 - **Premiers objets tenus** : une épée et un bouclier rond du pack Quaternius « Medieval Weapons » (CC0), sans retouche. Chaque objet est rigide et fixé à un os : la main quand il est tenu, le bassin ou le dos quand il est rangé. La prise est calculée d'après les os de la main (manche le long des phalanges, pointe du côté du pouce), donc sans réglage par personnage. `config/animations.json` dit quelles animations prennent l'objet en main ; `render_walk.bat` rend maintenant la marche (objets rangés) et les deux animations d'épée (objets en main). Le porteur de projet a levé la suspension pour ces deux animations seulement. Limites notées au cahier § 8.5 : cache réduit au corps nu, pas d'ombre des objets, pas d'animation de bouclier.

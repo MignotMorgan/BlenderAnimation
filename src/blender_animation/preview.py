@@ -80,12 +80,14 @@ function draw(time) {
         const context = canvas.getContext("2d");
         context.clearRect(0, 0, s, s);
         if (document.getElementById("tile").checked) {
-            // Losange du sol : toute la largeur, la moitié en hauteur, centré sur les pieds
+            // Losange du sol : large d'une case, moitié moins haut, centré sur les pieds.
+            // Dans un cadre agrandi (attaques), la case est plus petite que le cadre
+            const t = size.tileSize || s;
             context.beginPath();
-            context.moveTo(size.feet.x, size.feet.y - s / 4);
-            context.lineTo(s, size.feet.y);
-            context.lineTo(size.feet.x, size.feet.y + s / 4);
-            context.lineTo(0, size.feet.y);
+            context.moveTo(size.feet.x, size.feet.y - t / 4);
+            context.lineTo(size.feet.x + t / 2, size.feet.y);
+            context.lineTo(size.feet.x, size.feet.y + t / 4);
+            context.lineTo(size.feet.x - t / 2, size.feet.y);
             context.closePath();
             context.fillStyle = "#6f8459";
             context.fill();

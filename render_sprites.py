@@ -38,7 +38,7 @@ def parse_arguments():
     parser.add_argument("--layers", default=None,
                         help="comma-separated layers to render (default: shadow, body and every equipment piece)")
     parser.add_argument("--animations", default=str(ROOT / "config" / "animations.json"),
-                        help="file giving, for each animation, the grips it accepts (held objects)")
+                        help="file giving, for each animation, the grips it accepts (held objects) and its frame scale")
     parser.add_argument("--license", default="", help="license of the source, written in the JSON")
     return parser.parse_args(arguments)
 
@@ -142,6 +142,9 @@ def held_order(scene, rig, armature, meshes, times, directions, first_row=None, 
 def main():
     arguments = parse_arguments()
     sprite_format = SpriteFormat.load(arguments.config) if arguments.config else SpriteFormat.load()
+    animations = json.loads(Path(arguments.animations).read_text(encoding="utf-8"))
+    # Cadre agrandi pour les gestes amples : l'arme ne sort plus de l'image
+    sprite_format = sprite_format.enlarged(animations.get("frameScale", {}).get(arguments.animation, 1.0))
     loop = not arguments.no_loop and arguments.animation.endswith("_Loop")
     if arguments.only_direction:
         # Essai rapide : une seule ligne dans les planches
@@ -154,7 +157,7 @@ def main():
     armature, meshes = scene_setup.import_character(arguments.source)
     # L'ordre des couches est l'ordre de dessin, du fond vers l'avant
     # Objets tenus : en main si l'animation accepte leur prise, rangés sinon
-    grips = json.loads(Path(arguments.animations).read_text(encoding="utf-8"))["grips"].get(arguments.animation, [])
+    grips = animations["grips"].get(arguments.animation, [])
     carried = [mesh for mesh in meshes if equipment.is_carried(mesh, grips)]
     layers = scene_setup.ordered_layers(carried, sprite_format.shadow_layer)
     if arguments.layers:
@@ -204,6 +207,7 @@ def main():
         scale = size / sprite_format.frame_size
         sizes[str(size)] = {
             "frameSize": size,
+            "tileSize": round(sprite_format.tile_pixels() * scale),
             "feet": {"x": round(sprite_format.feet_x * scale), "y": round(sprite_format.feet_y * scale)},
             "sheets": {
                 layer: sheets.build_sheets(

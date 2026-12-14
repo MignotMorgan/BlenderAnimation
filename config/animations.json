@@ -1,5 +1,5 @@
 {
-  "comment": "grips accepted by each animation (spec section 8.5). A held object is rendered in hand for the animations that accept its grip, stowed on the character for the others. Animations not listed accept no grip",
+  "comment": "grips accepted by each animation (spec section 8.5). A held object is rendered in hand for the animations that accept its grip, stowed on the character for the others. Animations not listed accept no grip. frameScale: animations rendered in a larger frame (wide gestures such as attacks): the character keeps its size in pixels, the frame grows by the same margin on every side, the delivered sizes grow in the same ratio (1.5: frame 768, delivered 384 and 192)",
   "grips": {
     "Sword_Idle": [
       "oneHand",
@@ -9,5 +9,8 @@
       "oneHand",
       "offHand"
     ]
+  },
+  "frameScale": {
+    "Sword_Attack": 1.5
   }
 }
