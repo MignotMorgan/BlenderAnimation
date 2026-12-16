@@ -177,22 +177,30 @@ def main():
     folder = Path(arguments.output) / arguments.character / arguments.animation
     paths = render_frames(scene, sprite_format, rig, meshes, shadow_catcher, times, layers, folder / "frames", index)
 
-    # Lecture des images de référence, et contrôle des débordements
-    frames = {}
+    # Une couche à la fois : lecture des images de référence, contrôle des débordements,
+    # planches à chaque taille, puis les images sont libérées. Garder toutes les couches
+    # en mémoire (float32) demandait environ 21 Go pour une attaque en 768.
+    prefix = f"{arguments.character}_{arguments.animation}"
     overflow = {}
+    layer_sheets = {str(size): {} for size in sprite_format.delivered_sizes}
     for layer in layers:
-        frames[layer] = [[sheets.load_frame(path) for path in row] for row in paths[layer]]
+        frames = [[sheets.load_frame(path) for path in row] for row in paths[layer]]
         if layer.startswith("shadow"):
-            for row in frames[layer]:
+            for row in frames:
                 for frame in row:
                     sheets.clean_shadow(frame, sprite_format.shadow_opacity)
         found = []
         for row, direction in enumerate(sprite_format.directions):
-            for number, frame in enumerate(frames[layer][row]):
+            for number, frame in enumerate(frames[row]):
                 edges = sheets.touches_border(frame)
                 if edges:
                     found.append({"direction": direction, "frame": number, "edges": edges})
         overflow[layer] = found
+        for size in sprite_format.delivered_sizes:
+            layer_sheets[str(size)][layer] = sheets.build_sheets(
+                frames, size, sprite_format.max_sheet_size,
+                folder / (f"{arguments.character}_{layer}_{arguments.animation}_{size}" + "_{index}.png"))
+        del frames
 
     envelope = check_envelope(scene, meshes, times)
     order = held_order(scene, rig, armature, [mesh for mesh in carried if equipment.is_equipment(mesh)],
@@ -201,7 +209,6 @@ def main():
         if not result["inside"]:
             print(f"WARNING: {name} leaves the maximum envelope: {result}")
 
-    prefix = f"{arguments.character}_{arguments.animation}"
     sizes = {}
     for size in sprite_format.delivered_sizes:
         scale = size / sprite_format.frame_size
@@ -209,12 +216,7 @@ def main():
             "frameSize": size,
             "tileSize": round(sprite_format.tile_pixels() * scale),
             "feet": {"x": round(sprite_format.feet_x * scale), "y": round(sprite_format.feet_y * scale)},
-            "sheets": {
-                layer: sheets.build_sheets(
-                    frames[layer], size, sprite_format.max_sheet_size,
-                    folder / (f"{arguments.character}_{layer}_{arguments.animation}_{size}" + "_{index}.png"))
-                for layer in layers
-            },
+            "sheets": layer_sheets[str(size)],
         }
 
     description = {
