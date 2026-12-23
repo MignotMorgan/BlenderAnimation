@@ -62,7 +62,9 @@ blender --background --python render_sprites.py -- --source <characters/homme.bl
 Sous Windows, `render_test.bat` lance ce rendu pour la marche du mannequin.
 
 Options utiles : `--samples 64` (qualité), `--device GPU` (carte graphique),
-`--only-direction south` (une seule direction, pour un essai rapide).
+`--only-direction south` (une seule direction, pour un essai rapide, dans un dossier
+`<animation>_test_south` à part), `--layers fitted_tenue_ajustee` (quelques couches
+seulement : les autres, déjà rendues, sont gardées).
 
 Le résultat est dans `output/<personnage>/<animation>/` :
 

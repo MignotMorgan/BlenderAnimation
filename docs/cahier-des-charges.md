@@ -1,6 +1,6 @@
 # Cahier des charges : Blender Animation, générateur de sprites isométriques
 
-- **Version** : 0.11, 14 décembre 2026
+- **Version** : 0.12, 23 décembre 2026
 - **Statut** : en cours de cadrage. Les sections marquées « À décider » attendent une réponse.
 - **Journal et liste à faire** : voir `compte-rendu.md` dans le même dossier.
 
@@ -161,7 +161,8 @@ Tant que ce contrat est respecté, l'outil et MapIso évoluent chacun de leur c�
 ### 6.6 Rythme
 
 - **12 images par seconde** par défaut. Les animations de Quaternius (30 ou 60 images par seconde) sont échantillonnées à ce rythme. Le poids est divisé par 2,5 à 5, et le rendu reste fluide en isométrie.
-- Réglable par animation (par exemple 8 pour une attente lente).
+- Réglable par animation (par exemple 8 pour une attente lente), dans `config/animations.json`, clé `framesPerSecond`.
+- **Boucle** : une animation tourne en boucle si son nom se termine par `_Loop`. Pour les autres noms, la clé `loop` de `config/animations.json` le précise (`Sword_Idle` est une boucle).
 
 ### 6.7 Ombre
 

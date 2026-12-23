@@ -6,6 +6,7 @@ Usage:
 """
 
 import argparse
+import dataclasses
 import json
 import sys
 import time
@@ -18,7 +19,7 @@ sys.path.insert(0, str(ROOT / "src"))
 import bpy  # noqa: E402
 from mathutils import Vector  # noqa: E402
 
-from blender_animation import equipment, preview, scene as scene_setup, sheets  # noqa: E402
+from blender_animation import equipment, manifest, preview, scene as scene_setup, sheets  # noqa: E402
 from blender_animation.sprite_format import SpriteFormat  # noqa: E402
 
 
@@ -33,12 +34,14 @@ def parse_arguments():
     parser.add_argument("--config", default=None, help="sprite format file (default: config/sprite_format.json)")
     parser.add_argument("--samples", type=int, default=64, help="Cycles samples per pixel")
     parser.add_argument("--device", choices=["CPU", "GPU"], default="CPU")
-    parser.add_argument("--only-direction", default=None, help="render a single direction, for a quick test")
-    parser.add_argument("--no-loop", action="store_true", help="the animation does not loop")
+    parser.add_argument("--only-direction", default=None, help="render a single direction, for a quick test (written in its own folder)")
+    parser.add_argument("--no-loop", action="store_true", help="the animation does not loop (default: config/animations.json, then the _Loop suffix)")
     parser.add_argument("--layers", default=None,
-                        help="comma-separated layers to render (default: shadow, body and every equipment piece)")
+                        help="comma-separated layers to render, added to the sheets already rendered "
+                             "(default: shadow, body and every equipment piece)")
     parser.add_argument("--animations", default=str(ROOT / "config" / "animations.json"),
-                        help="file giving, for each animation, the grips it accepts (held objects) and its frame scale")
+                        help="file giving, for each animation, the grips it accepts (held objects), its frame scale, "
+                             "its loop and its frames per second")
     parser.add_argument("--license", default="", help="license of the source, written in the JSON")
     return parser.parse_args(arguments)
 
@@ -145,10 +148,13 @@ def main():
     animations = json.loads(Path(arguments.animations).read_text(encoding="utf-8"))
     # Cadre agrandi pour les gestes amples : l'arme ne sort plus de l'image
     sprite_format = sprite_format.enlarged(animations.get("frameScale", {}).get(arguments.animation, 1.0))
-    loop = not arguments.no_loop and arguments.animation.endswith("_Loop")
+    # Rythme propre à l'animation (cahier des charges, § 6.6)
+    rate = animations.get("framesPerSecond", {}).get(arguments.animation)
+    if rate:
+        sprite_format = dataclasses.replace(sprite_format, frames_per_second=rate)
+    loop = manifest.is_looping(animations, arguments.animation, arguments.no_loop)
     if arguments.only_direction:
         # Essai rapide : une seule ligne dans les planches
-        import dataclasses
         index = sprite_format.directions.index(arguments.only_direction)
         sprite_format = dataclasses.replace(sprite_format, directions=(arguments.only_direction,))
     else:
@@ -159,7 +165,8 @@ def main():
     # Objets tenus : en main si l'animation accepte leur prise, rangés sinon
     grips = animations["grips"].get(arguments.animation, [])
     carried = [mesh for mesh in meshes if equipment.is_carried(mesh, grips)]
-    layers = scene_setup.ordered_layers(carried, sprite_format.shadow_layer)
+    all_layers = scene_setup.ordered_layers(carried, sprite_format.shadow_layer)
+    layers = all_layers
     if arguments.layers:
         wanted = arguments.layers.split(",")
         unknown = [layer for layer in wanted if layer not in layers]
@@ -174,13 +181,29 @@ def main():
     shadow_catcher = scene_setup.create_shadow_catcher(scene)
 
     times, duration = sample_times(action, scene.render.fps, sprite_format.frames_per_second, loop)
-    folder = Path(arguments.output) / arguments.character / arguments.animation
+    folder = manifest.output_folder(arguments.output, arguments.character, arguments.animation, arguments.only_direction)
+    prefix = f"{arguments.character}_{arguments.animation}"
+    description_path = folder / f"{prefix}.json"
+    cells = {}
+    for size in sprite_format.delivered_sizes:
+        scale = size / sprite_format.frame_size
+        cells[str(size)] = {
+            "frameSize": size,
+            "tileSize": round(sprite_format.tile_pixels() * scale),
+            "feet": {"x": round(sprite_format.feet_x * scale), "y": round(sprite_format.feet_y * scale)},
+        }
+    # Rendu de quelques couches : les autres, déjà rendues, restent dans la description.
+    # Le contrôle se fait avant le rendu, pour ne pas perdre de temps ni de planches
+    previous = manifest.load_previous(description_path) if arguments.layers else None
+    if previous:
+        manifest.check_compatible(previous, {
+            "frameCount": len(times), "framesPerSecond": sprite_format.frames_per_second,
+            "loop": loop, "directions": list(sprite_format.directions)}, cells)
     paths = render_frames(scene, sprite_format, rig, meshes, shadow_catcher, times, layers, folder / "frames", index)
 
     # Une couche à la fois : lecture des images de référence, contrôle des débordements,
     # planches à chaque taille, puis les images sont libérées. Garder toutes les couches
     # en mémoire (float32) demandait environ 21 Go pour une attaque en 768.
-    prefix = f"{arguments.character}_{arguments.animation}"
     overflow = {}
     layer_sheets = {str(size): {} for size in sprite_format.delivered_sizes}
     for layer in layers:
@@ -209,15 +232,7 @@ def main():
         if not result["inside"]:
             print(f"WARNING: {name} leaves the maximum envelope: {result}")
 
-    sizes = {}
-    for size in sprite_format.delivered_sizes:
-        scale = size / sprite_format.frame_size
-        sizes[str(size)] = {
-            "frameSize": size,
-            "tileSize": round(sprite_format.tile_pixels() * scale),
-            "feet": {"x": round(sprite_format.feet_x * scale), "y": round(sprite_format.feet_y * scale)},
-            "sheets": layer_sheets[str(size)],
-        }
+    sizes = {size: {**cell, "sheets": layer_sheets[size]} for size, cell in cells.items()}
 
     description = {
         "character": arguments.character,
@@ -234,7 +249,9 @@ def main():
         "heldOrder": order,
         "source": {"file": Path(arguments.source).name, "license": arguments.license},
     }
-    (folder / f"{prefix}.json").write_text(json.dumps(description, indent=2), encoding="utf-8")
+    if previous:
+        description = manifest.merge_layers(previous, description, all_layers)
+    description_path.write_text(json.dumps(description, indent=2), encoding="utf-8")
     preview.write_preview(description, folder / "preview.html")
 
     print(f"\nDone: {len(times)} frames x {len(sprite_format.directions)} directions x {len(layers)} layers")

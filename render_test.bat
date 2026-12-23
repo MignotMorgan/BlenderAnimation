@@ -17,7 +17,7 @@ if not exist "%SOURCE%" (
     exit /b 1
 )
 
-"%BLENDER%" --background --python "%~dp0render_sprites.py" -- --source "%SOURCE%" --animation Walk_Loop --character mannequin --device GPU --license "CC0 1.0"
+"%BLENDER%" --background --python-exit-code 1 --python "%~dp0render_sprites.py" -- --source "%SOURCE%" --animation Walk_Loop --character mannequin --device GPU --license "CC0 1.0"
 echo.
 echo Apercu : output\mannequin\Walk_Loop\preview.html
 pause

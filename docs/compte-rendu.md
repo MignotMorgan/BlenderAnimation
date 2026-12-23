@@ -6,9 +6,19 @@ Ce document suit l'évolution du projet : ce qui a été fait, les décisions pr
 
 ## État actuel
 
-Phase : **personnages de base** (cahier § 10, jalon 3). L'homme et la femme sont construits et validés (morphologie, visage nordique, teint uniforme), et marchent. Le rendu des autres animations est suspendu (demande du porteur de projet). Le système d'équipement est défini (cahier § 8). Prochaine étape : un essai avec une première pièce. L'affichage dans MapIso est reporté.
+Phase : **personnages de base** (cahier § 10, jalon 3). L'homme et la femme sont construits et validés (morphologie, visage nordique, teint uniforme), et marchent. Le rendu des autres animations est suspendu (demande du porteur de projet). Le système d'équipement est défini (cahier § 8). Neuf pièces sont posées (cahier § 8.6), dont une épée et un bouclier. Prochaine étape : afficher la marche habillée dans MapIso, avant d'ajouter d'autres pièces.
 
 ## Journal d'évolution
+
+### 2026-12-23
+
+- **Avis d'expert sur le projet**, puis correction des erreurs trouvées dans le code (accord du porteur de projet) :
+  - la garde à l'épée (`Sword_Idle`) est exportée comme une boucle : le code ne reconnaissait que les noms en `_Loop` (nouvelle clé `loop` de `config/animations.json`) ;
+  - rendre quelques couches (`--layers`) garde les autres dans le JSON ; si les anciennes planches ne correspondent plus (rythme, cadre), le rendu est refusé avant de commencer ;
+  - un essai sur une direction (`--only-direction`) va dans son propre dossier et n'écrase plus les planches complètes ;
+  - le rythme par animation (cahier § 6.6) est réglable (clé `framesPerSecond`) ;
+  - les fichiers `.bat` demandent à Blender de signaler les erreurs Python (`--python-exit-code 1`) ; `render_walk.bat` affiche les échecs.
+- **L'essai dans MapIso est repris** : il était reporté depuis le 13 décembre. Raison : une planche en 256 occupe 32 Mo une fois décompressée, soit environ 416 Mo pour les 13 couches de la femme tout équipée. Mieux vaut le vérifier avant d'ajouter des pièces.
 
 ### 2026-12-14
 
@@ -124,7 +134,8 @@ Phase : **personnages de base** (cahier § 10, jalon 3). L'homme et la femme son
 - [x] Créer le dépôt GitHub
 - [x] Écrire le script du banc d'essai et rendre la marche
 - [x] Créer l'homme et la femme (MPFB + squelette Quaternius)
-- [ ] Afficher les planches dans MapIso (reporté par le porteur de projet)
+- [ ] Afficher la marche habillée dans MapIso et mesurer la mémoire (repris le 23/12/2026)
+- [ ] Rendre de nouveau `Sword_Idle` sur le PC (son JSON la donne encore sans boucle)
 - [ ] Rendre les 43 animations gratuites pour l'homme et la femme (suspendu)
 - [x] Corriger les épaules et le pli du genou
 - [x] Ajouter le visage (yeux, sourcils, cils, dents, langue) et une texture de peau (pack « system assets » de MakeHuman, CC0)

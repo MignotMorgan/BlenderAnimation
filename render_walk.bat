@@ -25,8 +25,10 @@ for %%C in (femme homme) do (
         for %%A in (Walk_Loop Sword_Idle Sword_Attack) do (
             echo Rendu de %%C, %%A en cours, cela peut prendre plusieurs minutes...
             echo ==== %%C %%A debut !TIME! >> "%LOG%"
-            "%BLENDER%" --background --python "%ROOT%render_sprites.py" -- --source "%ROOT%characters\%%C.blend" --animation %%A --character %%C --device GPU --samples 32 --license "CC0 1.0" >> "%LOG%" 2>&1
-            echo ==== %%C %%A fin, code !ERRORLEVEL! >> "%LOG%"
+            "%BLENDER%" --background --python-exit-code 1 --python "%ROOT%render_sprites.py" -- --source "%ROOT%characters\%%C.blend" --animation %%A --character %%C --device GPU --samples 32 --license "CC0 1.0" >> "%LOG%" 2>&1
+            set "CODE=!ERRORLEVEL!"
+            echo ==== %%C %%A fin, code !CODE! >> "%LOG%"
+            if not "!CODE!"=="0" echo ECHEC de %%C, %%A : voir output\render_walk.log
         )
     )
 )
