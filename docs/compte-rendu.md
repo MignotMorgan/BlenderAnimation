@@ -88,6 +88,8 @@ Phase : **personnages de base** (cahier § 10, jalon 3). L'homme et la femme son
 
 | Date | Décision | Raison |
 |------|----------|--------|
+| 2026-12-24 | **MapIso n'est jamais modifié** : tout se règle dans Blender Animation ou à côté de MapIso | Décision du porteur de projet |
+| 2026-12-24 | Images des personnages en 2:3 (512 × 768) | Rectangle de MapIso pour un personnage |
 | 2026-12-12 | Documents tenus en Markdown dans `docs/` | Versionnés avec le code |
 | 2026-12-13 | Projet dans `C:\Projets\BlenderAnimation`, dépôt git à part | Outil indépendant de MapIso, relié par le contrat d'échange |
 | 2026-12-12 | Code en anglais, commentaires en français | Préférence du porteur de projet |
@@ -142,7 +144,7 @@ Phase : **personnages de base** (cahier § 10, jalon 3). L'homme et la femme son
 - [x] Créer l'homme et la femme (MPFB + squelette Quaternius)
 - [x] Afficher la marche habillée dans MapIso et mesurer la mémoire (23/12/2026)
 - [ ] Rendre de nouveau les trois animations sur le PC (images en 2:3, garde en boucle, objets rangés à 5 cm)
-- [ ] MapIso : réunir les couches d'une tenue en une seule planche, régler la vitesse de marche, afficher le cadre agrandi des attaques
+- [ ] Sans modifier MapIso : réunir les couches d'une tenue en une seule planche, accorder la marche à la vitesse de MapIso, faire tenir l'attaque dans le cadre normal
 - [ ] Rendre les 43 animations gratuites pour l'homme et la femme (suspendu)
 - [x] Corriger les épaules et le pli du genou
 - [x] Ajouter le visage (yeux, sourcils, cils, dents, langue) et une texture de peau (pack « system assets » de MakeHuman, CC0)
