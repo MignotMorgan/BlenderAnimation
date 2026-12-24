@@ -68,8 +68,8 @@ def assign_action(armature, action):
 def setup_render(scene, sprite_format, samples, device):
     render = scene.render
     render.engine = "CYCLES"
-    render.resolution_x = sprite_format.frame_size
-    render.resolution_y = sprite_format.frame_size
+    render.resolution_x = sprite_format.frame_width
+    render.resolution_y = sprite_format.frame_height
     render.resolution_percentage = 100
     render.film_transparent = True
     render.image_settings.file_format = "PNG"
@@ -123,12 +123,14 @@ def create_rig(scene, sprite_format):
     scene.collection.objects.link(rig)
 
     elevation = math.radians(sprite_format.camera_elevation_degrees)
-    # La caméra vise le milieu de la boîte de référence : les pieds, à
-    # l'origine, tombent alors exactement sur (feet_x, feet_y)
-    target_height = sprite_format.reference_box_height_meters() / 2
+    # La caméra vise plus haut que les pieds : ceux-ci, à l'origine, tombent
+    # alors exactement sur (feet_x, feet_y)
+    target_height = sprite_format.camera_target_height()
 
     camera_data = bpy.data.cameras.new("Camera")
     camera_data.type = "ORTHO"
+    # L'échelle est donnée par la largeur du cadre, même quand il est plus haut que large
+    camera_data.sensor_fit = "HORIZONTAL"
     camera_data.ortho_scale = sprite_format.ortho_scale()
     camera_data.clip_start = 0.1
     camera_data.clip_end = CAMERA_DISTANCE * 3

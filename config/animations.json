@@ -1,5 +1,5 @@
 {
-  "comment": "grips accepted by each animation (spec section 8.5). A held object is rendered in hand for the animations that accept its grip, stowed on the character for the others. Animations not listed accept no grip. frameScale: animations rendered in a larger frame (wide gestures such as attacks): the character keeps its size in pixels, the frame grows by the same margin on every side, the delivered sizes grow in the same ratio (1.5: frame 768, delivered 384 and 192)",
+  "comment": "grips accepted by each animation (spec section 8.5). A held object is rendered in hand for the animations that accept its grip, stowed on the character for the others. Animations not listed accept no grip. frameScale: animations rendered in a larger frame (wide gestures such as attacks): the character keeps its size in pixels, the frame grows by the same margin on every side, the delivered sizes grow in the same ratio (1.5: frame 768, delivered 384 and 192). loop: says whether an animation loops, for those whose name does not tell (by default, only names ending in _Loop do). framesPerSecond: rate of an animation, when it differs from config/sprite_format.json",
   "grips": {
     "Sword_Idle": [
       "oneHand",
@@ -12,5 +12,9 @@
   },
   "frameScale": {
     "Sword_Attack": 1.5
-  }
+  },
+  "loop": {
+    "Sword_Idle": true
+  },
+  "framesPerSecond": {}
 }

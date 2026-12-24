@@ -6,9 +6,25 @@ Ce document suit l'évolution du projet : ce qui a été fait, les décisions pr
 
 ## État actuel
 
-Phase : **personnages de base** (cahier § 10, jalon 3). L'homme et la femme sont construits et validés (morphologie, visage nordique, teint uniforme), et marchent. Le rendu des autres animations est suspendu (demande du porteur de projet). Le système d'équipement est défini (cahier § 8). Prochaine étape : un essai avec une première pièce. L'affichage dans MapIso est reporté.
+Phase : **personnages de base** (cahier § 10, jalon 3). L'homme et la femme sont construits et validés (morphologie, visage nordique, teint uniforme), et marchent. Le rendu des autres animations est suspendu (demande du porteur de projet). Le système d'équipement est défini (cahier § 8). Neuf pièces sont posées (cahier § 8.6), dont une épée et un bouclier. La marche habillée s'affiche dans MapIso. Prochaine étape : rendre les animations au format 2:3 sur le PC.
 
 ## Journal d'évolution
+
+### 2026-12-24
+
+- **Images des personnages en 2:3** (choix du porteur de projet) : 512 × 768, pieds en (256, 640), planches en cases de 256 × 384 et 128 × 192. C'est le rectangle de MapIso pour un personnage ; le personnage garde sa taille en pixels. Dans le JSON, `frameWidth` et `frameHeight` remplacent `frameSize`. Toutes les planches sont à rendre de nouveau.
+- Vérifié avec le personnage du PC : la nouvelle marche se superpose à celle adaptée pour l'essai MapIso (99 % de recouvrement), la garde est en boucle. Le cadre agrandi de l'attaque reste nécessaire (l'épée sort sur les côtés).
+
+### 2026-12-23
+
+- **Avis d'expert sur le projet**, puis correction des erreurs trouvées dans le code (accord du porteur de projet) :
+  - la garde à l'épée (`Sword_Idle`) est exportée comme une boucle : le code ne reconnaissait que les noms en `_Loop` (nouvelle clé `loop` de `config/animations.json`) ;
+  - rendre quelques couches (`--layers`) garde les autres dans le JSON ; si les anciennes planches ne correspondent plus (rythme, cadre), le rendu est refusé avant de commencer ;
+  - un essai sur une direction (`--only-direction`) va dans son propre dossier et n'écrase plus les planches complètes ;
+  - le rythme par animation (cahier § 6.6) est réglable (clé `framesPerSecond`) ;
+  - les fichiers `.bat` demandent à Blender de signaler les erreurs Python (`--python-exit-code 1`) ; `render_walk.bat` affiche les échecs.
+- **Marche habillée affichée dans MapIso** (page d'essai `C:\Moteur Iso\EssaiBlender`, MapIso non modifié) : directions, pieds et passage derrière un mur corrects. Dans un navigateur sans carte graphique : 60 images par seconde jusqu'à 7 couches, 4,5 avec 13 couches, 60 avec ces 13 couches réunies en une planche. Les pieds glissent : MapIso compte 3,3 m par cycle de marche, l'animation environ 1,25 m.
+- **L'essai dans MapIso est repris** : il était reporté depuis le 13 décembre. Raison : une planche en 256 occupe 32 Mo une fois décompressée, soit environ 416 Mo pour les 13 couches de la femme tout équipée. Mieux vaut le vérifier avant d'ajouter des pièces.
 
 ### 2026-12-14
 
@@ -124,7 +140,9 @@ Phase : **personnages de base** (cahier § 10, jalon 3). L'homme et la femme son
 - [x] Créer le dépôt GitHub
 - [x] Écrire le script du banc d'essai et rendre la marche
 - [x] Créer l'homme et la femme (MPFB + squelette Quaternius)
-- [ ] Afficher les planches dans MapIso (reporté par le porteur de projet)
+- [x] Afficher la marche habillée dans MapIso et mesurer la mémoire (23/12/2026)
+- [ ] Rendre de nouveau les trois animations sur le PC (images en 2:3, garde en boucle, objets rangés à 5 cm)
+- [ ] MapIso : réunir les couches d'une tenue en une seule planche, régler la vitesse de marche, afficher le cadre agrandi des attaques
 - [ ] Rendre les 43 animations gratuites pour l'homme et la femme (suspendu)
 - [x] Corriger les épaules et le pli du genou
 - [x] Ajouter le visage (yeux, sourcils, cils, dents, langue) et une texture de peau (pack « system assets » de MakeHuman, CC0)

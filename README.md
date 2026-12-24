@@ -62,11 +62,13 @@ blender --background --python render_sprites.py -- --source <characters/homme.bl
 Sous Windows, `render_test.bat` lance ce rendu pour la marche du mannequin.
 
 Options utiles : `--samples 64` (qualité), `--device GPU` (carte graphique),
-`--only-direction south` (une seule direction, pour un essai rapide).
+`--only-direction south` (une seule direction, pour un essai rapide, dans un dossier
+`<animation>_test_south` à part), `--layers fitted_tenue_ajustee` (quelques couches
+seulement : les autres, déjà rendues, sont gardées).
 
 Le résultat est dans `output/<personnage>/<animation>/` :
 
-- `frames/` : les images de référence en 512 × 512, par couche et par direction ;
+- `frames/` : les images de référence en 512 × 768, par couche et par direction ;
 - `<personnage>_<couche>_<animation>_<taille>_<n>.png` : les planches, une ligne par
   direction, une colonne par image ;
 - `<personnage>_<animation>.json` : la description lue par MapIso (images, rythme,
@@ -75,4 +77,4 @@ Le résultat est dans `output/<personnage>/<animation>/` :
 
 ## État du projet
 
-Banc d'essai en cours (cahier des charges, § 10, jalon 2) : la marche du mannequin Quaternius est rendue en 8 directions. Reste à l'afficher dans MapIso et à choisir le style.
+Banc d'essai en cours (cahier des charges, § 10, jalon 2) : la marche du mannequin Quaternius est rendue en 8 directions. La marche habillée de l'homme et de la femme s'affiche dans MapIso (page d'essai, hors de ce dépôt).

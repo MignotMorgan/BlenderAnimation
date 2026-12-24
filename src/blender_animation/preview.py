@@ -64,7 +64,8 @@ function load() {
     canvases = animation.directions.map(name => {
         const figure = document.createElement("figure");
         const canvas = document.createElement("canvas");
-        canvas.width = canvas.height = size.frameSize;
+        canvas.width = size.frameWidth;
+        canvas.height = size.frameHeight;
         figure.append(canvas, name);
         grid.append(figure);
         return canvas;
@@ -73,16 +74,16 @@ function load() {
 
 function draw(time) {
     const size = animation.sizes[sizeSelect.value];
-    const s = size.frameSize;
+    const w = size.frameWidth, h = size.frameHeight;
     let frame = Math.floor(time / 1000 * animation.framesPerSecond);
     frame = animation.loop ? frame % animation.frameCount : Math.min(frame % (animation.frameCount + animation.framesPerSecond), animation.frameCount - 1);
     canvases.forEach((canvas, row) => {
         const context = canvas.getContext("2d");
-        context.clearRect(0, 0, s, s);
+        context.clearRect(0, 0, w, h);
         if (document.getElementById("tile").checked) {
             // Losange du sol : large d'une case, moitié moins haut, centré sur les pieds.
             // Dans un cadre agrandi (attaques), la case est plus petite que le cadre
-            const t = size.tileSize || s;
+            const t = size.tileSize;
             context.beginPath();
             context.moveTo(size.feet.x, size.feet.y - t / 4);
             context.lineTo(size.feet.x + t / 2, size.feet.y);
@@ -97,12 +98,12 @@ function draw(time) {
             for (const { image, sheet } of images[layer]) {
                 const column = frame - sheet.firstFrame;
                 if (column < 0 || column >= sheet.columns || !image.complete) continue;
-                context.drawImage(image, column * s, row * s, s, s, 0, 0, s, s);
+                context.drawImage(image, column * w, row * h, w, h, 0, 0, w, h);
             }
         }
         if (document.getElementById("frame").checked) {
             context.strokeStyle = "#ff0";
-            context.strokeRect(0.5, 0.5, s - 1, s - 1);
+            context.strokeRect(0.5, 0.5, w - 1, h - 1);
         }
     });
     requestAnimationFrame(draw);

@@ -1,6 +1,6 @@
 # Cahier des charges : Blender Animation, générateur de sprites isométriques
 
-- **Version** : 0.11, 14 décembre 2026
+- **Version** : 0.13, 24 décembre 2026
 - **Statut** : en cours de cadrage. Les sections marquées « À décider » attendent une réponse.
 - **Journal et liste à faire** : voir `compte-rendu.md` dans le même dossier.
 
@@ -120,12 +120,14 @@ Conséquences :
 5. Assembler une planche par couche et par animation (lignes = directions, colonnes = images), avec un fichier JSON de description lisible par MapIso.
 6. Tout cela par un **script Python lancé en ligne de commande** (`blender --background`), pour rendre des lots entiers sans surveillance.
 
-### 6.2 Cadre : 512 × 512, un cube
+### 6.2 Cadre : 512 × 768, un personnage d'une case et de deux cubes de haut
 
-Décision du 12 décembre 2026 (porteur de projet) : **chaque image fait 512 × 512 pixels et représente le volume d'un cube** de MapIso.
+Décision du 24 décembre 2026 (porteur de projet) : **chaque image fait 512 × 768 pixels (2:3)**. C'est le rectangle que MapIso donne à un personnage : une entité d'une case de large et de deux cubes de haut. Elle remplace la décision du 12 décembre (512 × 512, un cube) : l'essai dans MapIso a montré qu'une image carrée y serait étirée de 50 % en hauteur.
 
-- Selon la règle du rectangle (§ 6.3), une case carrée correspond à une entité d'un cube : les **pieds sont au centre du losange du sol, à x = 256, y = 384**.
-- Le losange du sol fait 512 × 256 pixels (rapport 2:1). Les côtés verticaux du « cube » de MapIso font aussi 256 pixels.
+- Les **pieds sont au centre du losange du sol, à x = 256, y = 640** (§ 6.3).
+- Le losange du sol fait 512 × 256 pixels (rapport 2:1). Un cube de MapIso fait 256 pixels de haut.
+- L'échelle ne change pas : le personnage a la même taille en pixels qu'avant, il gagne 256 pixels de place au-dessus de lui.
+- `config/sprite_format.json` donne la largeur (`frameWidth`) et la hauteur de l'entité en cubes (`entityHeightCubes`) ; la hauteur de l'image et les pieds en sont calculés.
 
 ### 6.3 Caméra et boîte de référence
 
@@ -137,20 +139,20 @@ Rappel de la règle du rectangle, pour une entité de `width` cases de large et 
 
 ### 6.4 Échelle et débordements
 
-- **Une case mesure 1,65 m de côté.** Un homme de 1,80 m a alors la tête vers y = 40 : environ 40 pixels de marge pour les cheveux, un casque, un petit saut.
+- **Une case mesure 1,65 m de côté.** Un homme de 1,80 m a alors la tête vers y = 300 : environ 300 pixels de marge pour les cheveux, un casque, un saut ou une arme levée.
 - **Même échelle pour tous les personnages** : la femme (1,70 m) paraît plus petite que l'homme. On n'agrandit jamais un personnage pour remplir son cadre.
-- **Ce qui dépasse du carré est coupé** (épée levée, bras tendu, cape, saut). L'outil **signale automatiquement** chaque image dont des pixels touchent le bord. On décide ensuite au cas par cas : garder, remplacer l'animation, ou revoir l'échelle.
-- **Cadre agrandi pour les gestes amples** (décidé le 14 décembre 2026). Une animation qui déborde, comme une attaque à l'épée, peut être rendue dans un cadre plus grand : `config/animations.json` lui donne un facteur (`frameScale`, par exemple 1,5). Le personnage garde exactement sa taille en pixels ; seul le cadre grandit, de la même marge de chaque côté. Avec 1,5 : référence 768 × 768, planches livrées 384 et 192, pieds en (384, 512). Le JSON de l'animation donne pour chaque taille le cadre (`frameSize`), les pieds (`feet`) et la largeur d'une case (`tileSize`, inchangée) : MapIso place l'image d'après les pieds, il n'a rien d'autre à savoir.
+- **Ce qui dépasse du cadre est coupé** (épée levée, bras tendu, cape, saut). L'outil **signale automatiquement** chaque image dont des pixels touchent le bord. On décide ensuite au cas par cas : garder, remplacer l'animation, ou revoir l'échelle.
+- **Cadre agrandi pour les gestes amples** (décidé le 14 décembre 2026). Une animation qui déborde, comme une attaque à l'épée, peut être rendue dans un cadre plus grand : `config/animations.json` lui donne un facteur (`frameScale`, par exemple 1,5). Le personnage garde exactement sa taille en pixels ; seul le cadre grandit, de la même marge de chaque côté. Avec 1,5 : référence 768 × 1024, planches livrées larges de 384 et 192, pieds en (384, 768). Le JSON de l'animation donne pour chaque taille le cadre (`frameWidth`, `frameHeight`), les pieds (`feet`) et la largeur d'une case (`tileSize`, inchangée). **Point ouvert** : ce cadre ne suit pas la règle du rectangle, et MapIso ne sait pas encore l'afficher. Il reste nécessaire : dans le cadre normal en 2:3, l'épée de la femme sort encore sur les côtés dans 19 images de l'attaque sur 152.
 
 ### 6.5 Contrat d'échange avec MapIso
 
 **Tailles**
-- **Référence : 512 × 512**, archivée image par image (PNG). Qualité maximale, réutilisable.
-- **Planches livrées à MapIso : 256 × 256** par défaut, et **128 × 128** (zoom arrière, mobile).
+- **Référence : 512 × 768**, archivée image par image (PNG). Qualité maximale, réutilisable.
+- **Cases livrées à MapIso : 256 × 384** par défaut, et **128 × 192** (zoom arrière, mobile).
 - Aucune planche ne dépasse **4 096 pixels** de côté, limite courante des navigateurs. En 256, cela permet 16 images par animation ; au-delà, l'animation est répartie sur plusieurs planches.
 
 **Planches**
-- Une planche par **personnage**, **couche** et **animation**, nommée `<personnage>_<couche>_<animation>_<taille>_<n>.png`, par exemple `homme_body_Walk_Loop_256_0.png`.
+- Une planche par **personnage**, **couche** et **animation**, nommée `<personnage>_<couche>_<animation>_<taille>_<n>.png`, par exemple `homme_body_Walk_Loop_256_0.png`. La taille est la largeur d'une case.
 - **8 lignes**, une par direction, dans l'ordre par défaut de MapIso : sud-est, sud, sud-ouest, ouest, nord-ouest, nord, nord-est, est.
 - **Une colonne par image**, fond transparent.
 
@@ -161,7 +163,8 @@ Tant que ce contrat est respecté, l'outil et MapIso évoluent chacun de leur c�
 ### 6.6 Rythme
 
 - **12 images par seconde** par défaut. Les animations de Quaternius (30 ou 60 images par seconde) sont échantillonnées à ce rythme. Le poids est divisé par 2,5 à 5, et le rendu reste fluide en isométrie.
-- Réglable par animation (par exemple 8 pour une attente lente).
+- Réglable par animation (par exemple 8 pour une attente lente), dans `config/animations.json`, clé `framesPerSecond`.
+- **Boucle** : une animation tourne en boucle si son nom se termine par `_Loop`. Pour les autres noms, la clé `loop` de `config/animations.json` le précise (`Sword_Idle` est une boucle).
 
 ### 6.7 Ombre
 
