@@ -6,7 +6,7 @@ from pathlib import Path
 # Champs qui doivent être identiques pour mélanger d'anciennes et de nouvelles planches
 GRID_FIELDS = ("frameCount", "framesPerSecond", "loop", "directions")
 # Champs d'une taille livrée qui décrivent la case
-CELL_FIELDS = ("frameSize", "tileSize", "feet")
+CELL_FIELDS = ("frameWidth", "frameHeight", "tileSize", "feet")
 
 
 def is_looping(animations, name, force_no_loop=False):

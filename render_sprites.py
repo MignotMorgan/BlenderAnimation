@@ -184,14 +184,7 @@ def main():
     folder = manifest.output_folder(arguments.output, arguments.character, arguments.animation, arguments.only_direction)
     prefix = f"{arguments.character}_{arguments.animation}"
     description_path = folder / f"{prefix}.json"
-    cells = {}
-    for size in sprite_format.delivered_sizes:
-        scale = size / sprite_format.frame_size
-        cells[str(size)] = {
-            "frameSize": size,
-            "tileSize": round(sprite_format.tile_pixels() * scale),
-            "feet": {"x": round(sprite_format.feet_x * scale), "y": round(sprite_format.feet_y * scale)},
-        }
+    cells = {str(size): sprite_format.cell(size) for size in sprite_format.delivered_sizes}
     # Rendu de quelques couches : les autres, déjà rendues, restent dans la description.
     # Le contrôle se fait avant le rendu, pour ne pas perdre de temps ni de planches
     previous = manifest.load_previous(description_path) if arguments.layers else None

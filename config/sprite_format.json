@@ -1,6 +1,6 @@
 {
-  "frameSize": 512,
-  "feet": { "x": 256, "y": 384 },
+  "frameWidth": 512,
+  "entityHeightCubes": 2,
   "tileSizeMeters": 1.65,
   "referenceBoxHeightRatio": 0.8165,
   "camera": { "type": "orthographic", "elevationDegrees": 30, "azimuthDegrees": 45 },

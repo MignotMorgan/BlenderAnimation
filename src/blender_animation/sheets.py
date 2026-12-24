@@ -65,24 +65,28 @@ def touches_border(pixels, threshold=0.02):
 def build_sheets(frames, size, max_sheet_size, path_pattern):
     """Assemble les planches d'une couche à une taille donnée.
 
-    frames[direction][image] est une image de référence. Une ligne par
+    frames[direction][image] est une image de référence, « size » la largeur
+    d'une case livrée (sa hauteur suit). Une ligne par
     direction, une colonne par image. Si la planche dépassait max_sheet_size
     en largeur, l'animation est répartie sur plusieurs planches.
     Renvoie la description de chaque planche écrite.
     """
-    reference_size = frames[0][0].shape[0]
-    factor = reference_size // size
+    reference_height, reference_width = frames[0][0].shape[:2]
+    factor = reference_width // size
+    cell_height = reference_height // factor
     rows = len(frames)
+    if rows * cell_height > max_sheet_size:
+        raise ValueError(f"Sheet too tall: {rows} rows of {cell_height} pixels (maximum {max_sheet_size})")
     frame_count = len(frames[0])
     max_columns = max(1, max_sheet_size // size)
     sheets = []
     for index, first in enumerate(range(0, frame_count, max_columns)):
         columns = min(max_columns, frame_count - first)
-        sheet = np.zeros((rows * size, columns * size, 4), dtype=np.float32)
+        sheet = np.zeros((rows * cell_height, columns * size, 4), dtype=np.float32)
         for row in range(rows):
             for column in range(columns):
                 frame = downscale(frames[row][first + column], factor)
-                sheet[row * size:(row + 1) * size, column * size:(column + 1) * size] = frame
+                sheet[row * cell_height:(row + 1) * cell_height, column * size:(column + 1) * size] = frame
         path = Path(str(path_pattern).format(index=index))
         save_image(sheet, path)
         sheets.append({"file": path.name, "firstFrame": first, "columns": columns, "rows": rows})
